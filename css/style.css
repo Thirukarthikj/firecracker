@@ -383,6 +383,7 @@ li>a {
   z-index: 3000;
   opacity: 0;
   visibility: hidden;
+  overscroll-behavior: contain;
   transition: all 0.3s ease;
 }
 .cart-overlay.open {
@@ -392,14 +393,17 @@ li>a {
 .cart-drawer {
   position: fixed;
   top: 0;
+  bottom: 0;
   right: -460px;
   width: 440px;
   max-width: 92vw;
   height: 100%;
+  height: 100dvh;
   background: #fff;
   z-index: 3001;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   box-shadow: -8px 0 32px rgba(0,0,0,0.25);
   transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   color: var(--ink);
@@ -414,6 +418,7 @@ li>a {
   align-items: center;
   justify-content: space-between;
   background: #faf8f5;
+  flex-shrink: 0;
 }
 .cart-header h3 {
   margin: 0;
@@ -431,8 +436,35 @@ li>a {
   color: #666;
   line-height: 1;
 }
-.cart-body {
+.cart-body,
+.cart-checkout-body {
   flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) #f0ece3;
+}
+.cart-body::-webkit-scrollbar,
+.cart-checkout-body::-webkit-scrollbar {
+  width: 7px;
+}
+.cart-body::-webkit-scrollbar-track,
+.cart-checkout-body::-webkit-scrollbar-track {
+  background: #f0ece3;
+  border-radius: 4px;
+}
+.cart-body::-webkit-scrollbar-thumb,
+.cart-checkout-body::-webkit-scrollbar-thumb {
+  background: var(--gold);
+  border-radius: 4px;
+}
+.cart-body::-webkit-scrollbar-thumb:hover,
+.cart-checkout-body::-webkit-scrollbar-thumb:hover {
+  background: #9d701e;
+}
+.cart-body {
   overflow-y: auto;
   padding: 20px 24px;
 }
@@ -563,6 +595,7 @@ li>a {
   padding: 20px 24px;
   border-top: 1px solid #eee;
   background: #faf8f5;
+  flex-shrink: 0;
 }
 .cart-total-row {
   display: flex;
@@ -605,21 +638,16 @@ li>a {
 /* ═══════════════════════════════════
    CHECKOUT STEP 2 & FORMS
 ═══════════════════════════════════ */
-.cart-drawer {
-  display: flex;
-  flex-direction: column;
-}
 .cart-step {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
-  height: calc(100% - 66px);
 }
 .cart-checkout-body {
-  padding: 18px 24px 30px;
-  overflow-y: auto;
-  flex: 1;
+  padding: 18px 24px 36px;
+  overflow-y: scroll;
 }
 .checkout-back-bar {
   margin-bottom: 12px;
@@ -690,6 +718,7 @@ li>a {
 }
 .checkout-row .checkout-form-group {
   flex: 1;
+  min-width: 0;
 }
 .checkout-summary-box {
   background: #fdfaf4;

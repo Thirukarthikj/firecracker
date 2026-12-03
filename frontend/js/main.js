@@ -715,7 +715,11 @@ function goToCheckout() {
   var headerTitle = document.getElementById('cartHeaderTitle');
 
   if (step1) step1.style.display = 'none';
-  if (step2) step2.style.display = 'block';
+  if (step2) {
+    step2.style.display = 'flex';
+    var checkoutBody = step2.querySelector('.cart-checkout-body');
+    if (checkoutBody) checkoutBody.scrollTop = 0;
+  }
   if (headerTitle) {
     headerTitle.innerHTML = '&#128221; Complete Your Order';
   }
@@ -734,7 +738,7 @@ function backToCart() {
   var headerTitle = document.getElementById('cartHeaderTitle');
 
   if (step2) step2.style.display = 'none';
-  if (step1) step1.style.display = 'block';
+  if (step1) step1.style.display = 'flex';
   if (headerTitle) {
     var count = cart.reduce(function(acc, it) { return acc + it.qty; }, 0);
     headerTitle.innerHTML = '&#128722; Your Cracker Cart <span id="cartHeaderCount" style="font-size:0.85rem;color:var(--mid);font-weight:normal">(' + count + ' items)</span>';
