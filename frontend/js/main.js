@@ -246,7 +246,16 @@ function renderComplianceWidgets() {
 
   document.querySelectorAll('[data-legal-notice]').forEach(function (el) {
     var mode = el.getAttribute('data-legal-notice');
-    if (mode === 'compact' || mode === 'footer') {
+    if (mode === 'footer') {
+      el.innerHTML =
+        '<div class="footer-notice-card legal">' +
+          '<div class="footer-notice-head">' +
+            '<span class="footer-notice-badge legal">&#9878;&#65039; Legal Sales &amp; Delivery Notice</span>' +
+            '<a class="footer-notice-link" onclick="navigate(\'shipping\')">Delivery Rules &rarr;</a>' +
+          '</div>' +
+          '<p class="footer-notice-text">' + escapeHtmlCat(legalText) + '</p>' +
+        '</div>';
+    } else if (mode === 'compact') {
       el.innerHTML =
         '<div class="compliance-compact-box legal">' +
           '<strong>&#9878;&#65039; Legal Sales &amp; Delivery Notice:</strong> ' + escapeHtmlCat(legalText) +
@@ -260,7 +269,16 @@ function renderComplianceWidgets() {
 
   document.querySelectorAll('[data-hazard-disclaimer]').forEach(function (el) {
     var mode = el.getAttribute('data-hazard-disclaimer');
-    if (mode === 'compact' || mode === 'footer') {
+    if (mode === 'footer') {
+      el.innerHTML =
+        '<div class="footer-notice-card hazard">' +
+          '<div class="footer-notice-head">' +
+            '<span class="footer-notice-badge hazard">&#9888;&#65039; Fireworks Hazard Disclaimer</span>' +
+            '<a class="footer-notice-link" onclick="navigate(\'safety-information\')">Safety Guide &rarr;</a>' +
+          '</div>' +
+          '<p class="footer-notice-text">' + escapeHtmlCat(safetyText) + '</p>' +
+        '</div>';
+    } else if (mode === 'compact') {
       el.innerHTML =
         '<div class="compliance-compact-box hazard">' +
           '<strong>&#9888;&#65039; Fireworks Hazard Disclaimer:</strong> ' + escapeHtmlCat(safetyText) +

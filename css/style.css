@@ -1585,7 +1585,10 @@ footer {
 .coll-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: 520px;
+  align-items: center;
+  gap: 40px;
+  padding: 40px 48px;
+  min-height: 360px;
 }
 .coll-split.reverse {
   direction: rtl;
@@ -1595,18 +1598,25 @@ footer {
 }
 .coll-split-img {
   overflow: hidden;
+  width: 100%;
+  max-width: 480px;
+  height: 320px;
+  margin: 0 auto;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
 }
 .coll-split-img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
   transition: transform 0.8s ease;
 }
 .coll-split-img:hover img {
   transform: scale(1.04);
 }
 .coll-split-content {
-  padding: 80px 64px;
+  padding: 24px 16px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2303,7 +2313,17 @@ footer {
   .cat-header {
     padding: 40px 24px;
   }
-  .coll-split-content,
+  .coll-split {
+    padding: 28px 24px;
+    gap: 20px;
+  }
+  .coll-split-img {
+    max-width: 100%;
+    height: 240px;
+  }
+  .coll-split-content {
+    padding: 12px 0;
+  }
   .showroom-content,
   .bridal-content,
   .showroom-text {
@@ -2375,9 +2395,10 @@ footer {
   margin: 0 auto;
 }
 .legal-body {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 64px 48px 80px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 56px 48px 72px;
 }
 .legal-body p {
   font-size: 0.92rem;
@@ -2391,9 +2412,26 @@ footer {
   color: var(--ink);
   margin: 32px 0 10px;
 }
-.legal-body a {
+.legal-body a:not(.btn-primary):not(.btn-outline):not(.btn-outline-sm) {
   color: var(--gold);
   text-decoration: underline;
+}
+.legal-body a.btn-primary,
+.legal-body a.btn-outline,
+.legal-body a.btn-outline-sm {
+  text-decoration: none;
+}
+.legal-body a.btn-primary {
+  color: #fff;
+}
+.legal-body a.btn-primary:hover {
+  color: var(--gold);
+}
+.legal-body a.btn-outline {
+  color: var(--ink);
+}
+.legal-body a.btn-outline:hover {
+  color: #fff;
 }
 .faq-item {
   padding: 24px 0;
@@ -2455,9 +2493,10 @@ footer {
 }
 
 .compliance-container {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0 24px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 48px;
 }
 .compliance-home-strip {
   background: #fdfbf7;
@@ -2596,7 +2635,9 @@ footer {
 }
 
 .legal-body.compliance-wide {
-  max-width: 920px;
+  width: 100%;
+  max-width: 100%;
+  padding: 48px 48px 72px;
 }
 .licence-detail-card {
   background: #fff;
@@ -2987,15 +3028,86 @@ footer {
 .footer-compliance-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 20px 0;
+  gap: 20px;
+  padding: 28px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
-.footer-compliance-item .compliance-compact-box {
-  margin-bottom: 0;
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.72);
+.footer-notice-card {
+  height: 100%;
+  border-radius: 8px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.footer-notice-card.legal {
+  background: rgba(184, 147, 58, 0.08);
+  border: 1px solid rgba(184, 147, 58, 0.24);
+  border-top: 2px solid var(--gold);
+}
+.footer-notice-card.hazard {
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.26);
+  border-top: 2px solid #ef4444;
+}
+.footer-notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.footer-notice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.footer-notice-badge.legal {
+  color: var(--gold-light);
+}
+.footer-notice-badge.hazard {
+  color: #fca5a5;
+}
+.footer-notice-link {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.footer-notice-link:hover {
+  color: var(--gold-light);
+}
+.footer-notice-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.86);
+}
+.footer-bottom {
+  padding-right: 72px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  footer.site-footer {
+    padding: 48px 24px 92px;
+  }
+  .footer-bottom {
+    padding-right: 0;
+  }
+  .compliance-container,
+  .legal-body,
+  .legal-body.compliance-wide {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
 }
 
 @media (max-width: 900px) {
