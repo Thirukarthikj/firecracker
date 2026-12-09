@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════
-   VEL AGENCIES — ADMIN PANEL LOGIC
-   Auth: Firebase Authentication (email/password)
-   Data: Firebase Firestore ("products" collection)
-   Images: uploaded straight from the browser to Cloudinary
+   VEL AGENCIES — ADMIN PANEL & COMPLIANCE LOGIC
+   Auth: Firebase Authentication (ID Token sent to protected backend APIs)
+   Products: Synced between Firebase Firestore & MongoDB compliance catalog
+   Images: Server-signed Cloudinary or protected MongoDB media fallback
 ═══════════════════════════════════════════════════════════════ */
 
 let products = [];
@@ -11,11 +11,34 @@ let categories = [];
 let crackerTypes = [];
 let enquiries = [];
 let newsletterEntries = [];
-let currentUploadedImage = null; // { url, publicId } for the pending form image
+let auditLogs = [];
+let currentUploadedImage = null; // { url, publicId }
+let currentLicenceData = {
+  licensedEntity: 'M/s. VEL AGENCIES',
+  licenceNumber: 'E/SC/TN/24/717',
+  licenceReference: 'E60760',
+  verificationStatus: 'pending_verification'
+};
+let currentPoliciesData = null;
 
 /* ═══════════════════════════════════════
-   AUTH
+   AUTH & PROTECTED FETCH HELPER
 ═══════════════════════════════════════ */
+async function adminFetch(url, options = {}) {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Admin session expired. Please log in again.');
+  }
+  const token = await user.getIdToken();
+  const headers = Object.assign({}, options.headers || {}, {
+    Authorization: 'Bearer ' + token
+  });
+  if (options.body && typeof options.body === 'string' && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  return fetch(url, Object.assign({}, options, { headers }));
+}
+
 function login() {
   const email = document.getElementById('emailInput').value.trim();
   const password = document.getElementById('passwordInput').value;
@@ -48,6 +71,9 @@ auth.onAuthStateChanged((user) => {
     loadProducts();
     loadEnquiries();
     loadNewsletter();
+    loadLicenceAdmin();
+    loadPoliciesAdmin();
+    loadDeliveryAdmin();
   } else {
     document.getElementById('loginScreen').style.display = 'block';
     document.getElementById('appScreen').style.display = 'none';
@@ -58,7 +84,19 @@ auth.onAuthStateChanged((user) => {
    TABS
 ═══════════════════════════════════════ */
 function switchTab(tab) {
-  const tabs = ['orders', 'categories', 'types', 'products', 'enquiries', 'newsletter', 'offers'];
+  const tabs = [
+    'orders',
+    'productCompliance',
+    'products',
+    'licence',
+    'policies',
+    'delivery',
+    'categories',
+    'types',
+    'offers',
+    'enquiries',
+    'newsletter'
+  ];
   tabs.forEach((t) => {
     const panel = document.getElementById(t + 'Panel');
     const tabBtn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -66,44 +104,87 @@ function switchTab(tab) {
     if (tabBtn) tabBtn.classList.toggle('active', t === tab);
   });
   if (tab === 'orders') loadOrders();
+  if (tab === 'productCompliance') {
+    renderComplianceQueue();
+    loadAuditLogs();
+  }
+  if (tab === 'products') renderGrid();
+  if (tab === 'licence') loadLicenceAdmin();
+  if (tab === 'policies') loadPoliciesAdmin();
+  if (tab === 'delivery') loadDeliveryAdmin();
   if (tab === 'categories') loadCategories();
   if (tab === 'types') loadTypes();
-  if (tab === 'products') renderGrid();
+  if (tab === 'offers') loadOfferSettings();
   if (tab === 'enquiries') renderEnquiries();
   if (tab === 'newsletter') renderNewsletter();
-  if (tab === 'offers') loadOfferSettings();
 }
 
 /* ═══════════════════════════════════════
-   LOAD + RENDER
+   PRODUCTS LOAD, SYNC & GRID RENDER
 ═══════════════════════════════════════ */
 async function loadProducts() {
   try {
     const snapshot = await db.collection('products').get();
-    products = snapshot.docs.map((doc) => Object.assign({ id: doc.id }, doc.data()));
+    const fsProducts = snapshot.docs.map((doc) => Object.assign({ id: doc.id, firestoreId: doc.id }, doc.data()));
+
+    // Sync Firestore records with MongoDB authoritative catalog (preserves compliance approvals & safety fields)
+    try {
+      const syncRes = await adminFetch('/api/admin/products/sync', {
+        method: 'POST',
+        body: JSON.stringify({ products: fsProducts })
+      });
+      const syncData = await syncRes.json();
+      if (syncData && syncData.success && Array.isArray(syncData.products)) {
+        const byCode = new Map(syncData.products.map((p) => [p.code, p]));
+        products = fsProducts.map((fp) => {
+          const mp = byCode.get(fp.code);
+          return mp ? Object.assign({}, fp, mp, { id: fp.id }) : fp;
+        });
+        // Include any MongoDB-only products
+        const fsCodes = new Set(fsProducts.map((p) => p.code));
+        syncData.products.forEach((mp) => {
+          if (!fsCodes.has(mp.code)) {
+            products.push(Object.assign({ id: mp.firestoreId || mp._id }, mp));
+          }
+        });
+      } else {
+        products = fsProducts;
+      }
+    } catch (syncErr) {
+      console.warn('MongoDB product sync skipped:', syncErr.message);
+      products = fsProducts;
+    }
+
     renderGrid();
+    renderComplianceQueue();
   } catch (err) {
     console.error('Failed to load products:', err);
-    document.getElementById('grid').innerHTML = '<div class="empty">Could not load products. Check your Firebase config and Firestore rules.</div>';
+    const gridEl = document.getElementById('grid');
+    if (gridEl) {
+      gridEl.innerHTML = '<div class="empty">Could not load products. Check your Firebase config and Firestore rules.</div>';
+    }
   }
 }
 
 function renderGrid() {
   const grid = document.getElementById('grid');
-  const search = document.getElementById('searchInput').value.toLowerCase();
-  const material = document.getElementById('materialFilterAdmin').value;
-  const type = document.getElementById('typeFilterAdmin').value;
+  if (!grid) return;
+  const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  const material = document.getElementById('materialFilterAdmin')?.value || 'all';
+  const type = document.getElementById('typeFilterAdmin')?.value || 'all';
 
   const filtered = products.filter((p) => {
-    const matMatch = material === 'all' || p.material === material;
+    const matMatch = material === 'all' || p.material === material || p.category === material;
     const typeMatch = type === 'all' || p.type === type;
+    const name = p.productName || p.name || '';
     const searchMatch = !search ||
-      (p.name || '').toLowerCase().includes(search) ||
+      name.toLowerCase().includes(search) ||
       (p.code || '').toLowerCase().includes(search);
     return matMatch && typeMatch && searchMatch;
   });
 
-  document.getElementById('countLabel').textContent = `${filtered.length} of ${products.length} products`;
+  const countLabel = document.getElementById('countLabel');
+  if (countLabel) countLabel.textContent = `${filtered.length} of ${products.length} products`;
 
   if (filtered.length === 0) {
     grid.innerHTML = '<div class="empty">No products found.</div>';
@@ -111,6 +192,8 @@ function renderGrid() {
   }
 
   grid.innerHTML = filtered.map((p) => {
+    const name = p.productName || p.name || '';
+    const pack = p.packSize || p.pieces || '';
     const mrpNum = Number(p.mrp) || Number(p.price) || 0;
     const offerNum = Number(p.offerPrice) || Number(p.price) || 0;
     const discPct = p.discountPercentage || (mrpNum > offerNum && mrpNum > 0 ? Math.round(((mrpNum - offerNum) / mrpNum) * 100) : 0);
@@ -126,17 +209,23 @@ function renderGrid() {
       </div>
     `;
 
+    const isAct = p.isActive !== false && p.active !== false;
+    const isAppr = p.isApprovedForSale === true;
+    const statusPill = isAppr
+      ? '<span class="compliance-pill verified">Verified</span>'
+      : '<span class="compliance-pill pending">Unverified</span>';
+
     return `
-      <div class="card ${p.active === false ? 'inactive' : ''}">
-        <img src="${cloudinaryThumb(p.image, 400)}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/300x300?text=No+Image'">
+      <div class="card ${!isAct ? 'inactive' : ''}">
+        <img src="${cloudinaryThumb(p.image, 400)}" alt="${escapeHtml(name)}" onerror="this.src='https://placehold.co/300x300?text=No+Image'">
         <div class="body">
-          <div class="code">${escapeHtml(p.code)}${p.active === false ? '<span class="badge-pill">Hidden</span>' : ''}</div>
-          <div class="name">${escapeHtml(p.name)}</div>
+          <div class="code">${escapeHtml(p.code)}${!isAct ? '<span class="badge-pill">Inactive</span>' : ''}${statusPill}</div>
+          <div class="name">${escapeHtml(name)}</div>
           ${priceDisplay}
-          <div class="meta">${escapeHtml(p.material || '')} &middot; ${escapeHtml(p.type || '')}${p.pieces ? ' (' + escapeHtml(p.pieces) + ')' : ''}</div>
+          <div class="meta">${escapeHtml(p.category || p.material || '')} &middot; ${escapeHtml(p.type || '')}${pack ? ' (' + escapeHtml(pack) + ')' : ''}</div>
           <div class="actions">
-            <button class="secondary" onclick='openForm(${JSON.stringify(p.id)})'>Edit</button>
-            <button class="danger" onclick='deleteProduct(${JSON.stringify(p.id)})'>Delete</button>
+            <button class="secondary" onclick='openForm(${JSON.stringify(p.id || p.code)})'>Edit</button>
+            <button class="danger" onclick='deleteProduct(${JSON.stringify(p.id || p.code)})'>Delete</button>
           </div>
         </div>
       </div>
@@ -182,7 +271,7 @@ function escapeHtml(str) {
 }
 
 /* ═══════════════════════════════════════
-   FORM (ADD / EDIT)
+   PRODUCT FORM (ADD / EDIT WITH COMPLIANCE)
 ═══════════════════════════════════════ */
 function openForm(id) {
   document.getElementById('formError').style.display = 'none';
@@ -193,22 +282,30 @@ function openForm(id) {
   currentUploadedImage = null;
 
   if (id) {
-    const p = products.find((x) => x.id === id);
-    document.getElementById('formTitle').textContent = 'Edit Cracker';
-    document.getElementById('productId').value = p.id;
+    const p = products.find((x) => x.id === id || x.code === id);
+    if (!p) return;
+    document.getElementById('formTitle').textContent = 'Edit Cracker & Compliance Details';
+    document.getElementById('productId').value = p.id || p.code;
     document.getElementById('f_code').value = p.code || '';
-    document.getElementById('f_name').value = p.name || '';
-    document.getElementById('f_material').value = p.material || 'sparklers';
+    document.getElementById('f_name').value = p.productName || p.name || '';
+    document.getElementById('f_material').value = p.category || p.material || 'sparklers';
     document.getElementById('f_type').value = p.type || 'sparklers';
     const mrp = p.mrp || p.price || '';
     const offer = p.offerPrice || p.price || '';
     document.getElementById('f_mrp').value = mrp;
     document.getElementById('f_price').value = offer;
     calcAdminDiscount();
-    document.getElementById('f_pieces').value = p.pieces || '';
+    document.getElementById('f_pieces').value = p.packSize || p.pieces || '';
+    document.getElementById('f_manufacturer').value = p.manufacturer || '';
     document.getElementById('f_badge').value = p.badge || '';
     document.getElementById('f_description').value = p.description || '';
-    document.getElementById('f_active').checked = p.active !== false;
+    document.getElementById('f_safetyInstructions').value = p.safetyInstructions || '';
+    document.getElementById('f_usageWarnings').value = p.usageWarnings || '';
+    const extraImgs = Array.isArray(p.images) ? p.images.filter((u) => u && u !== p.image) : [];
+    document.getElementById('f_imagesExtra').value = extraImgs.join('\n');
+    document.getElementById('f_active').checked = p.isActive !== false && p.active !== false;
+    document.getElementById('f_approvedForSale').checked = p.isApprovedForSale === true;
+    document.getElementById('f_approvalNotes').value = p.approvalNotes || '';
     document.getElementById('saveBtn').textContent = 'Update Cracker';
     if (p.image) {
       document.getElementById('imgPreview').src = cloudinaryThumb(p.image, 400);
@@ -223,6 +320,7 @@ function openForm(id) {
     document.getElementById('f_price').value = '';
     document.getElementById('f_discount').value = '0% OFF';
     document.getElementById('f_active').checked = true;
+    document.getElementById('f_approvedForSale').checked = false;
     document.getElementById('saveBtn').textContent = 'Save Cracker';
   }
 }
@@ -240,71 +338,92 @@ function previewImage(e) {
   uploadToCloudinary(file);
 }
 
-function uploadToCloudinary(file) {
+function fileToBase64(file) {
   return new Promise((resolve, reject) => {
-    const progressWrap = document.getElementById('uploadProgress');
-    const progressBar = document.getElementById('uploadProgressBar');
-    const saveBtn = document.getElementById('saveBtn');
-    progressWrap.style.display = 'block';
-    progressBar.style.width = '0%';
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Uploading image...';
-
-    const timestamp = Math.floor(Date.now() / 1000);
-    let signatureString = '';
-    
-    // The parameters must be sorted alphabetically for the Cloudinary signature
-    if (CLOUDINARY_FOLDER) {
-      signatureString = `folder=${CLOUDINARY_FOLDER}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
-    } else {
-      signatureString = `timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
-    }
-    
-    const signature = CryptoJS.SHA1(signatureString).toString();
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('api_key', CLOUDINARY_API_KEY);
-    formData.append('timestamp', timestamp);
-    formData.append('signature', signature);
-    if (CLOUDINARY_FOLDER) formData.append('folder', CLOUDINARY_FOLDER);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`);
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        const pct = Math.round((event.loaded / event.total) * 100);
-        progressBar.style.width = pct + '%';
-      }
-    };
-
-    xhr.onload = () => {
-      saveBtn.disabled = false;
-      saveBtn.textContent = 'Save Product';
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const data = JSON.parse(xhr.responseText);
-        currentUploadedImage = { url: data.secure_url, publicId: data.public_id };
-        resolve(currentUploadedImage);
-      } else {
-        const errData = JSON.parse(xhr.responseText || '{}');
-        const message = (errData.error && errData.error.message) || 'Cloudinary upload failed';
-        document.getElementById('formError').textContent = message;
-        document.getElementById('formError').style.display = 'block';
-        reject(new Error(message));
-      }
-    };
-
-    xhr.onerror = () => {
-      saveBtn.disabled = false;
-      saveBtn.textContent = 'Save Product';
-      document.getElementById('formError').textContent = 'Network error while uploading the image.';
-      document.getElementById('formError').style.display = 'block';
-      reject(new Error('Network error'));
-    };
-
-    xhr.send(formData);
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
+}
+
+async function uploadToCloudinary(file) {
+  const progressWrap = document.getElementById('uploadProgress');
+  const progressBar = document.getElementById('uploadProgressBar');
+  const saveBtn = document.getElementById('saveBtn');
+  const errEl = document.getElementById('formError');
+
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '15%';
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Uploading image...';
+
+  try {
+    // Request server-side Cloudinary signature (no secret exposed in browser JS!)
+    const sigRes = await adminFetch('/api/admin/cloudinary-signature', { method: 'POST' });
+    const sigData = await sigRes.json();
+
+    if (sigRes.ok && sigData.success) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('api_key', sigData.apiKey);
+      formData.append('timestamp', sigData.timestamp);
+      formData.append('signature', sigData.signature);
+      if (sigData.folder) formData.append('folder', sigData.folder);
+
+      const uploadResp = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${sigData.cloudName}/image/upload`);
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            progressBar.style.width = Math.round((ev.loaded / ev.total) * 100) + '%';
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(JSON.parse(xhr.responseText));
+          } else {
+            const eData = JSON.parse(xhr.responseText || '{}');
+            reject(new Error((eData.error && eData.error.message) || 'Cloudinary upload failed'));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Network error uploading image'));
+        xhr.send(formData);
+      });
+
+      currentUploadedImage = { url: uploadResp.secure_url, publicId: uploadResp.public_id };
+      progressBar.style.width = '100%';
+      return currentUploadedImage;
+    }
+
+    // Fallback to protected backend MongoDB media upload when Cloudinary env isn't set
+    const dataUrl = await fileToBase64(file);
+    progressBar.style.width = '60%';
+    const mediaRes = await adminFetch('/api/admin/media', {
+      method: 'POST',
+      body: JSON.stringify({
+        filename: file.name,
+        mimeType: file.type || 'image/jpeg',
+        dataBase64: dataUrl
+      })
+    });
+    const mediaData = await mediaRes.json();
+    if (!mediaRes.ok || !mediaData.success) {
+      throw new Error(mediaData.error || 'Image upload failed');
+    }
+    currentUploadedImage = { url: mediaData.url, publicId: mediaData.publicId || '' };
+    progressBar.style.width = '100%';
+    return currentUploadedImage;
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = err.message || 'Image upload failed.';
+      errEl.style.display = 'block';
+    }
+    throw err;
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Save Cracker';
+  }
 }
 
 async function saveProduct(e) {
@@ -319,38 +438,73 @@ async function saveProduct(e) {
   const type = document.getElementById('f_type').value;
   const mrp = parseFloat(document.getElementById('f_mrp').value) || 0;
   const offerPrice = parseFloat(document.getElementById('f_price').value) || 0;
-  const pieces = document.getElementById('f_pieces').value.trim();
+  const packSize = document.getElementById('f_pieces').value.trim();
+  const manufacturer = document.getElementById('f_manufacturer').value.trim();
   const badge = document.getElementById('f_badge').value.trim();
   const description = document.getElementById('f_description').value.trim();
+  const safetyInstructions = document.getElementById('f_safetyInstructions').value.trim();
+  const usageWarnings = document.getElementById('f_usageWarnings').value.trim();
+  const extraRaw = document.getElementById('f_imagesExtra').value.trim();
   const active = document.getElementById('f_active').checked;
+  const isApprovedForSale = document.getElementById('f_approvedForSale').checked;
+  const approvalNotes = document.getElementById('f_approvalNotes').value.trim();
 
   if (!code || !name) {
     errEl.textContent = 'Cracker code and name are required.';
     errEl.style.display = 'block';
     return false;
   }
-
   if (mrp <= 0 || offerPrice <= 0) {
     errEl.textContent = 'Both MRP and Offer Price must be greater than zero.';
     errEl.style.display = 'block';
     return false;
   }
-
   if (offerPrice > mrp) {
     errEl.textContent = 'Offer Price (Selling Price) cannot exceed MRP (Original Price).';
     errEl.style.display = 'block';
     return false;
   }
+  if (isApprovedForSale) {
+    const missing = [];
+    if (!packSize) missing.push('Quantity / Pack Size');
+    if (!safetyInstructions) missing.push('Applicable Safety Instructions');
+    if (!usageWarnings) missing.push('Usage Warnings');
+    if (missing.length > 0) {
+      errEl.textContent = 'Cannot mark Verified for Sale without: ' + missing.join(', ') + '.';
+      errEl.style.display = 'block';
+      return false;
+    }
+  }
 
   const discountPercentage = Math.round(((mrp - offerPrice) / mrp) * 100);
+  const extraUrls = extraRaw ? extraRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean) : [];
+  const primaryImageUrl = currentUploadedImage ? currentUploadedImage.url : '';
+  const images = Array.from(new Set([primaryImageUrl, ...extraUrls].filter(Boolean)));
 
   const payload = {
-    code, name, material, type,
-    mrp: mrp,
-    offerPrice: offerPrice,
-    price: String(offerPrice), // backwards-compatible string
-    discountPercentage: discountPercentage,
-    pieces, badge, description, active,
+    code,
+    name,
+    productName: name,
+    material,
+    category: material,
+    type,
+    mrp,
+    offerPrice,
+    price: offerPrice,
+    discountPercentage,
+    pieces: packSize,
+    packSize,
+    manufacturer,
+    badge,
+    description,
+    safetyInstructions,
+    usageWarnings,
+    images,
+    active,
+    isActive: active,
+    isApprovedForSale,
+    approvalStatus: isApprovedForSale ? 'verified' : 'pending_verification',
+    approvalNotes,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
   if (currentUploadedImage) {
@@ -363,20 +517,36 @@ async function saveProduct(e) {
   saveBtn.textContent = 'Saving...';
 
   try {
-    // enforce unique cracker code
     const dupe = products.find((p) => p.code === code && p.id !== id);
     if (dupe) {
       throw new Error('A cracker with this code already exists.');
     }
 
+    let firestoreId = id;
     if (id) {
-      await db.collection('products').doc(id).update(payload);
+      await db.collection('products').doc(id).set(payload, { merge: true });
     } else {
       payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      await db.collection('products').add(payload);
+      const added = await db.collection('products').add(payload);
+      firestoreId = added.id;
     }
+
+    // Persist authoritative compliance record & audit trail in MongoDB
+    const backendPayload = Object.assign({}, payload, { firestoreId });
+    delete backendPayload.createdAt;
+    delete backendPayload.updatedAt;
+    const apiRes = await adminFetch('/api/admin/products', {
+      method: 'POST',
+      body: JSON.stringify(backendPayload)
+    });
+    const apiData = await apiRes.json();
+    if (!apiRes.ok || !apiData.success) {
+      throw new Error(apiData.error || 'Backend compliance persistence failed');
+    }
+
     closeForm();
     await loadProducts();
+    await loadAuditLogs();
   } catch (err) {
     console.error('Could not save cracker:', err);
     errEl.textContent = 'Could not save cracker: ' + err.message;
@@ -391,8 +561,16 @@ async function saveProduct(e) {
 async function deleteProduct(id) {
   if (!confirm('Delete this product? This cannot be undone.')) return;
   try {
-    await db.collection('products').doc(id).delete();
+    const prod = products.find((p) => p.id === id || p.code === id);
+    if (prod && prod.id) {
+      await db.collection('products').doc(prod.id).delete().catch(() => {});
+    }
+    await adminFetch('/api/admin/products/delete', {
+      method: 'POST',
+      body: JSON.stringify({ id, code: prod ? prod.code : id })
+    });
     await loadProducts();
+    await loadAuditLogs();
   } catch (err) {
     console.error('Could not delete product:', err);
     alert('Could not delete product: ' + err.message);
@@ -419,13 +597,485 @@ async function deleteAllProducts() {
       chunk.forEach((doc) => batch.delete(doc.ref));
       await batch.commit();
     }
+    await adminFetch('/api/admin/products/delete-all', { method: 'POST' });
     await loadProducts();
+    await loadAuditLogs();
     alert('All products have been removed successfully.');
   } catch (err) {
     console.error('Could not delete all products:', err);
     alert('Could not delete all products: ' + err.message);
     await loadProducts();
   }
+}
+
+/* ═══════════════════════════════════════
+   PRODUCT COMPLIANCE WORKFLOW & AUDIT TRAIL
+═══════════════════════════════════════ */
+async function syncAndReloadCompliance() {
+  await loadProducts();
+  await loadAuditLogs();
+}
+
+function renderComplianceQueue() {
+  const tbody = document.getElementById('complianceQueueBody');
+  const banner = document.getElementById('complianceSummaryBanner');
+  if (!tbody) return;
+
+  const total = products.length;
+  const verifiedCount = products.filter((p) => p.isApprovedForSale === true && p.isActive !== false && p.active !== false).length;
+  const pendingCount = products.filter((p) => p.isApprovedForSale !== true).length;
+  const inactiveCount = products.filter((p) => p.isActive === false || p.active === false).length;
+
+  if (banner) {
+    banner.className = pendingCount > 0 ? 'alert-banner warn' : 'alert-banner ok';
+    banner.innerHTML =
+      `<strong>Catalog Summary:</strong> ${total} total products &middot; ` +
+      `<strong>${verifiedCount}</strong> verified &amp; live &middot; ` +
+      `<strong>${pendingCount}</strong> pending verification (hidden from public) &middot; ` +
+      `<strong>${inactiveCount}</strong> deactivated.`;
+  }
+
+  const search = (document.getElementById('complianceSearchInput')?.value || '').toLowerCase().trim();
+  const statusFilter = document.getElementById('complianceFilterStatus')?.value || 'all';
+
+  const filtered = products.filter((p) => {
+    const isAct = p.isActive !== false && p.active !== false;
+    const isAppr = p.isApprovedForSale === true;
+    const statusMatch =
+      statusFilter === 'all' ||
+      (statusFilter === 'verified' && isAppr && isAct) ||
+      (statusFilter === 'pending' && !isAppr) ||
+      (statusFilter === 'inactive' && !isAct);
+
+    const text = ((p.code || '') + ' ' + (p.productName || p.name || '') + ' ' + (p.manufacturer || '')).toLowerCase();
+    return statusMatch && (!search || text.includes(search));
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#777;padding:24px">No matching products found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((p) => {
+    const isAct = p.isActive !== false && p.active !== false;
+    const isAppr = p.isApprovedForSale === true;
+    const pack = p.packSize || p.pieces || '';
+    const hasSafety = Boolean(p.safetyInstructions && p.usageWarnings && pack);
+    const offer = Number(p.offerPrice || p.price || 0);
+
+    return `
+      <tr>
+        <td>
+          <strong>${escapeHtml(p.productName || p.name || '')}</strong><br>
+          <span style="font-size:0.76rem;color:#777;font-family:monospace">${escapeHtml(p.code)}</span>
+        </td>
+        <td>
+          <div>Pack: <strong>${escapeHtml(pack || 'Missing')}</strong></div>
+          <div style="font-size:0.78rem;color:#555">Offer ₹${offer.toLocaleString('en-IN')} / MRP ₹${Number(p.mrp || offer).toLocaleString('en-IN')}</div>
+        </td>
+        <td style="font-size:0.78rem">
+          <div><strong>Mfr:</strong> ${escapeHtml(p.manufacturer || 'Not specified')}</div>
+          <div><strong>Safety &amp; Warnings:</strong> ${hasSafety ? '<span style="color:#166534;font-weight:700">Complete</span>' : '<span style="color:#b45309;font-weight:700">Missing required fields</span>'}</div>
+        </td>
+        <td>
+          ${isAppr ? '<span class="compliance-pill verified">Verified</span>' : '<span class="compliance-pill pending">Unverified</span>'}
+          ${isAct ? '<span class="compliance-pill verified">Active</span>' : '<span class="compliance-pill inactive">Inactive</span>'}
+        </td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="secondary" style="padding:5px 9px;font-size:0.76rem" onclick='openForm(${JSON.stringify(p.id || p.code)})'>Edit / Safety</button>
+            ${!isAppr
+              ? `<button type="button" class="success" style="padding:5px 9px;font-size:0.76rem" onclick='quickComplianceAction(${JSON.stringify(p.code)}, { isApprovedForSale: true, isActive: true })'>Verify &amp; Approve</button>`
+              : `<button type="button" class="warn-btn" style="padding:5px 9px;font-size:0.76rem" onclick='quickComplianceAction(${JSON.stringify(p.code)}, { isApprovedForSale: false })'>Revoke Approval</button>`}
+            <button type="button" class="secondary" style="padding:5px 9px;font-size:0.76rem" onclick='quickComplianceAction(${JSON.stringify(p.code)}, { isActive: ${!isAct} })'>${isAct ? 'Deactivate' : 'Activate'}</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function quickComplianceAction(code, changes) {
+  const prod = products.find((p) => p.code === code);
+  if (!prod) return;
+  const reason = prompt('Optional audit note for this compliance change:', changes.isApprovedForSale ? 'Verified product safety and pack details' : 'Compliance status updated');
+  if (reason === null) return;
+
+  try {
+    const res = await adminFetch('/api/admin/products/compliance', {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ code, reason }, changes))
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alert(data.error || 'Could not update product compliance status.');
+      return;
+    }
+
+    // Mirror state in Firestore
+    if (prod.id) {
+      await db.collection('products').doc(prod.id).set({
+        active: data.product.isActive,
+        isActive: data.product.isActive,
+        isApprovedForSale: data.product.isApprovedForSale,
+        approvalStatus: data.product.approvalStatus,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true }).catch(() => {});
+    }
+
+    await loadProducts();
+    await loadAuditLogs();
+  } catch (err) {
+    alert('Error updating product compliance: ' + err.message);
+  }
+}
+
+async function loadAuditLogs() {
+  const tbody = document.getElementById('auditLogsBody');
+  if (!tbody) return;
+  try {
+    const res = await adminFetch('/api/admin/products/audit');
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:#991b1b">Could not load audit trail.</td></tr>';
+      return;
+    }
+    auditLogs = data.logs || [];
+    if (auditLogs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#777;padding:18px">No product compliance changes logged yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = auditLogs.map((log) => {
+      const ts = log.changedAt ? new Date(log.changedAt).toLocaleString('en-IN') : '—';
+      const prevStr = log.previousState
+        ? `Active: ${log.previousState.isActive}, Verified: ${log.previousState.isApprovedForSale}`
+        : 'New';
+      const newStr = log.newState
+        ? `Active: ${log.newState.isActive}, Verified: ${log.newState.isApprovedForSale}`
+        : 'Deleted';
+      return `
+        <tr>
+          <td style="white-space:nowrap">${escapeHtml(ts)}</td>
+          <td><strong>${escapeHtml(log.productName || '')}</strong><br><small style="font-family:monospace;color:#777">${escapeHtml(log.productCode || '')}</small></td>
+          <td><span class="compliance-pill pending">${escapeHtml(log.action || '')}</span></td>
+          <td style="font-size:0.78rem">${escapeHtml(prevStr)} &rarr; <strong>${escapeHtml(newStr)}</strong></td>
+          <td>${escapeHtml(log.reason || '—')}</td>
+          <td>${escapeHtml(log.changedBy || 'Admin')}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+/* ═══════════════════════════════════════
+   LICENCE MANAGEMENT (PESO)
+═══════════════════════════════════════ */
+async function loadLicenceAdmin() {
+  try {
+    const res = await adminFetch('/api/admin/licence');
+    const data = await res.json();
+    if (res.ok && data.success && data.licence) {
+      currentLicenceData = data.licence;
+      const l = data.licence;
+      if (document.getElementById('lic_entity')) document.getElementById('lic_entity').value = l.licensedEntity || 'M/s. VEL AGENCIES';
+      if (document.getElementById('lic_number')) document.getElementById('lic_number').value = l.licenceNumber || 'E/SC/TN/24/717';
+      if (document.getElementById('lic_reference')) document.getElementById('lic_reference').value = l.licenceReference || 'E60760';
+      if (document.getElementById('lic_authority')) document.getElementById('lic_authority').value = l.issuingAuthority || '';
+      if (document.getElementById('lic_verificationStatus')) document.getElementById('lic_verificationStatus').value = l.verificationStatus || 'pending_verification';
+      if (document.getElementById('lic_showPublic')) document.getElementById('lic_showPublic').checked = Boolean(l.showDocumentPublicly);
+      if (document.getElementById('lic_notes')) document.getElementById('lic_notes').value = l.verificationNotes || '';
+
+      const infoEl = document.getElementById('licDocStatusInfo');
+      if (infoEl) {
+        if (l.documentId) {
+          infoEl.innerHTML = `<strong>Uploaded File:</strong> ${escapeHtml(l.documentName || 'Licence Document')} (${Math.round((l.documentSize || 0) / 1024)} KB)<br><strong>Status:</strong> ${escapeHtml(l.verificationStatus)}`;
+          loadAdminLicencePreview(l.documentMimeType);
+        } else {
+          infoEl.innerHTML = '<em>No original licence document uploaded yet.</em>';
+          const prevWrap = document.getElementById('licAdminPreviewWrap');
+          if (prevWrap) prevWrap.innerHTML = '';
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load licence settings:', err.message);
+  }
+}
+
+async function loadAdminLicencePreview(mimeType) {
+  const wrap = document.getElementById('licAdminPreviewWrap');
+  if (!wrap) return;
+  try {
+    const res = await adminFetch('/api/admin/licence/document');
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const isPdf = (mimeType || '').includes('pdf');
+    wrap.innerHTML = isPdf
+      ? `<a href="${url}" target="_blank" class="btn-view-order">📄 Open Uploaded PDF in New Tab</a>`
+      : `<img src="${url}" alt="Uploaded PESO Licence Preview" style="max-width:100%;max-height:260px;border-radius:6px;border:1px solid #ddd">`;
+  } catch (e) {}
+}
+
+async function saveLicenceSettings(e) {
+  e.preventDefault();
+  const alertEl = document.getElementById('licenceAlert');
+  try {
+    const payload = {
+      licensedEntity: document.getElementById('lic_entity').value.trim(),
+      licenceNumber: document.getElementById('lic_number').value.trim(),
+      licenceReference: document.getElementById('lic_reference').value.trim(),
+      issuingAuthority: document.getElementById('lic_authority').value.trim(),
+      verificationStatus: document.getElementById('lic_verificationStatus').value,
+      showDocumentPublicly: document.getElementById('lic_showPublic').checked,
+      verificationNotes: document.getElementById('lic_notes').value.trim()
+    };
+    const res = await adminFetch('/api/admin/licence', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alertEl.className = 'alert-banner err';
+      alertEl.textContent = data.error || 'Could not save licence settings.';
+      alertEl.style.display = 'block';
+      return false;
+    }
+    currentLicenceData = data.licence;
+    alertEl.className = 'alert-banner ok';
+    alertEl.textContent = 'Licence settings saved successfully.';
+    alertEl.style.display = 'block';
+    loadLicenceAdmin();
+  } catch (err) {
+    alertEl.className = 'alert-banner err';
+    alertEl.textContent = err.message;
+    alertEl.style.display = 'block';
+  }
+  return false;
+}
+
+async function uploadLicenceDocument() {
+  const input = document.getElementById('lic_docFile');
+  const alertEl = document.getElementById('licenceAlert');
+  const file = input && input.files ? input.files[0] : null;
+  if (!file) {
+    alert('Please select a PDF, PNG, JPG, or WEBP licence document first.');
+    return;
+  }
+  try {
+    const dataUrl = await fileToBase64(file);
+    const res = await adminFetch('/api/admin/licence/document', {
+      method: 'POST',
+      body: JSON.stringify({
+        filename: file.name,
+        mimeType: file.type,
+        dataBase64: dataUrl
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alertEl.className = 'alert-banner err';
+      alertEl.textContent = data.error || 'Document upload failed.';
+      alertEl.style.display = 'block';
+      return;
+    }
+    alertEl.className = 'alert-banner warn';
+    alertEl.textContent = 'Document uploaded! Verify details against the original document and set status to Verified before enabling public display.';
+    alertEl.style.display = 'block';
+    input.value = '';
+    loadLicenceAdmin();
+  } catch (err) {
+    alertEl.className = 'alert-banner err';
+    alertEl.textContent = err.message;
+    alertEl.style.display = 'block';
+  }
+}
+
+/* ═══════════════════════════════════════
+   POLICY MANAGEMENT
+═══════════════════════════════════════ */
+async function loadPoliciesAdmin() {
+  try {
+    const res = await adminFetch('/api/admin/policies');
+    const data = await res.json();
+    if (!res.ok || !data.success || !data.policies) return;
+    currentPoliciesData = data.policies;
+    const p = data.policies;
+
+    if (document.getElementById('adminPolicyVersion')) document.getElementById('adminPolicyVersion').textContent = p.version || 1;
+    if (document.getElementById('pol_legalNotice')) document.getElementById('pol_legalNotice').value = p.legalSalesNotice || '';
+    if (document.getElementById('pol_safetyDisclaimer')) document.getElementById('pol_safetyDisclaimer').value = p.safetyDisclaimer || '';
+    if (document.getElementById('pol_terms')) document.getElementById('pol_terms').value = p.termsConditions || '';
+    if (document.getElementById('pol_delivery')) document.getElementById('pol_delivery').value = p.deliveryPolicy || '';
+    if (document.getElementById('pol_privacy')) document.getElementById('pol_privacy').value = p.privacyPolicy || '';
+    if (document.getElementById('pol_safetyGuide')) document.getElementById('pol_safetyGuide').value = p.safetyGuide || '';
+
+    const rc = p.refundCancellation || {};
+    if (document.getElementById('pol_refundTimelineNote')) {
+      document.getElementById('pol_refundTimelineNote').value = rc.operationalTimelineNote || '';
+    }
+    const secContainer = document.getElementById('refundSectionsEditor');
+    if (secContainer && Array.isArray(rc.sections)) {
+      secContainer.innerHTML = rc.sections.map((s, idx) => `
+        <div class="policy-section-editor">
+          <div class="field">
+            <label>Section Title</label>
+            <input type="text" class="js-refund-sec-title" data-idx="${idx}" data-id="${escapeHtml(s.id || 'sec-' + idx)}" value="${escapeHtml(s.title)}">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Section Body</label>
+            <textarea class="js-refund-sec-body" data-idx="${idx}">${escapeHtml(s.body)}</textarea>
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (err) {
+    console.warn('Could not load policies:', err.message);
+  }
+}
+
+async function savePoliciesSettings() {
+  const alertEl = document.getElementById('policySaveAlert');
+  try {
+    const titles = document.querySelectorAll('.js-refund-sec-title');
+    const bodies = document.querySelectorAll('.js-refund-sec-body');
+    const sections = [];
+    titles.forEach((tEl, i) => {
+      sections.push({
+        id: tEl.dataset.id || 'section-' + i,
+        title: tEl.value.trim(),
+        body: bodies[i] ? bodies[i].value.trim() : ''
+      });
+    });
+
+    const payload = {
+      legalSalesNotice: document.getElementById('pol_legalNotice').value.trim(),
+      safetyDisclaimer: document.getElementById('pol_safetyDisclaimer').value.trim(),
+      termsConditions: document.getElementById('pol_terms').value.trim(),
+      deliveryPolicy: document.getElementById('pol_delivery').value.trim(),
+      privacyPolicy: document.getElementById('pol_privacy').value.trim(),
+      safetyGuide: document.getElementById('pol_safetyGuide').value.trim(),
+      refundCancellation: {
+        introNote: (currentPoliciesData && currentPoliciesData.refundCancellation && currentPoliciesData.refundCancellation.introNote) || 'Please read this policy carefully before confirming an order.',
+        operationalTimelineNote: document.getElementById('pol_refundTimelineNote').value.trim(),
+        sections
+      }
+    };
+
+    const res = await adminFetch('/api/admin/policies', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alertEl.className = 'alert-banner err';
+      alertEl.textContent = data.error || 'Could not save policies.';
+      alertEl.style.display = 'block';
+      return;
+    }
+    currentPoliciesData = data.policies;
+    if (document.getElementById('adminPolicyVersion')) {
+      document.getElementById('adminPolicyVersion').textContent = data.policies.version;
+    }
+    alertEl.className = 'alert-banner ok';
+    alertEl.textContent = `Policies saved! Policy version bumped to v${data.policies.version}.`;
+    alertEl.style.display = 'block';
+  } catch (err) {
+    alertEl.className = 'alert-banner err';
+    alertEl.textContent = err.message;
+    alertEl.style.display = 'block';
+  }
+}
+
+/* ═══════════════════════════════════════
+   DELIVERY & TAX MANAGEMENT
+═══════════════════════════════════════ */
+async function loadDeliveryAdmin() {
+  try {
+    const res = await adminFetch('/api/admin/delivery');
+    const data = await res.json();
+    if (!res.ok || !data.success) return;
+    const d = data.delivery || {};
+    const t = data.tax || {};
+
+    if (document.getElementById('del_mode')) document.getElementById('del_mode').value = d.restrictionMode || 'allow_list';
+    if (document.getElementById('del_permittedStates')) document.getElementById('del_permittedStates').value = (d.permittedStates || []).join(', ');
+    if (document.getElementById('del_permittedDistricts')) document.getElementById('del_permittedDistricts').value = (d.permittedDistricts || []).join(', ');
+    if (document.getElementById('del_permittedPincodes')) document.getElementById('del_permittedPincodes').value = (d.permittedPincodes || []).join(', ');
+    if (document.getElementById('del_restrictedStates')) document.getElementById('del_restrictedStates').value = (d.restrictedStates || []).join(', ');
+    if (document.getElementById('del_restrictedDistricts')) document.getElementById('del_restrictedDistricts').value = (d.restrictedDistricts || []).join(', ');
+    if (document.getElementById('del_restrictedPincodes')) document.getElementById('del_restrictedPincodes').value = (d.restrictedPincodes || []).join(', ');
+    if (document.getElementById('del_shippingCharge')) document.getElementById('del_shippingCharge').value = d.defaultShippingCharge || 0;
+    if (document.getElementById('del_freeThreshold')) document.getElementById('del_freeThreshold').value = d.freeShippingThreshold || 0;
+    if (document.getElementById('del_stateOverrides')) document.getElementById('del_stateOverrides').value = JSON.stringify(d.stateShippingOverrides || {}, null, 2);
+    if (document.getElementById('del_notice')) document.getElementById('del_notice').value = d.restrictionNotice || '';
+
+    if (document.getElementById('tax_enabled')) document.getElementById('tax_enabled').checked = Boolean(t.taxEnabled);
+    if (document.getElementById('tax_label')) document.getElementById('tax_label').value = t.taxLabel || 'Applicable Taxes (GST)';
+    if (document.getElementById('tax_rate')) document.getElementById('tax_rate').value = t.taxRate || 0;
+    if (document.getElementById('tax_notes')) document.getElementById('tax_notes').value = t.taxNotes || '';
+  } catch (err) {
+    console.warn('Could not load delivery settings:', err.message);
+  }
+}
+
+async function saveDeliverySettings(e) {
+  e.preventDefault();
+  const alertEl = document.getElementById('deliverySaveAlert');
+  try {
+    let overrides = {};
+    const rawOverrides = document.getElementById('del_stateOverrides').value.trim();
+    if (rawOverrides) {
+      try {
+        overrides = JSON.parse(rawOverrides);
+      } catch (err) {
+        alertEl.className = 'alert-banner err';
+        alertEl.textContent = 'Invalid JSON in Per-State Shipping Overrides.';
+        alertEl.style.display = 'block';
+        return false;
+      }
+    }
+
+    const payload = {
+      restrictionMode: document.getElementById('del_mode').value,
+      permittedStates: document.getElementById('del_permittedStates').value,
+      permittedDistricts: document.getElementById('del_permittedDistricts').value,
+      permittedPincodes: document.getElementById('del_permittedPincodes').value,
+      restrictedStates: document.getElementById('del_restrictedStates').value,
+      restrictedDistricts: document.getElementById('del_restrictedDistricts').value,
+      restrictedPincodes: document.getElementById('del_restrictedPincodes').value,
+      defaultShippingCharge: parseFloat(document.getElementById('del_shippingCharge').value) || 0,
+      freeShippingThreshold: parseFloat(document.getElementById('del_freeThreshold').value) || 0,
+      stateShippingOverrides: overrides,
+      restrictionNotice: document.getElementById('del_notice').value.trim(),
+      taxEnabled: document.getElementById('tax_enabled').checked,
+      taxLabel: document.getElementById('tax_label').value.trim(),
+      taxRate: parseFloat(document.getElementById('tax_rate').value) || 0,
+      taxNotes: document.getElementById('tax_notes').value.trim()
+    };
+
+    const res = await adminFetch('/api/admin/delivery', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alertEl.className = 'alert-banner err';
+      alertEl.textContent = data.error || 'Could not save delivery settings.';
+      alertEl.style.display = 'block';
+      return false;
+    }
+    alertEl.className = 'alert-banner ok';
+    alertEl.textContent = 'Delivery restrictions, shipping charges, and tax settings saved!';
+    alertEl.style.display = 'block';
+  } catch (err) {
+    alertEl.className = 'alert-banner err';
+    alertEl.textContent = err.message;
+    alertEl.style.display = 'block';
+  }
+  return false;
 }
 
 /* ═══════════════════════════════════════
@@ -449,6 +1099,7 @@ async function loadEnquiries() {
 
 function renderEnquiries() {
   const list = document.getElementById('enquiryList');
+  if (!list) return;
   const typeFilter = document.getElementById('enquiryTypeFilter').value;
   const filtered = enquiries.filter((e) => typeFilter === 'all' || e.type === typeFilter);
   document.getElementById('enquiryCount').textContent = `${filtered.length} enquiries`;
@@ -471,7 +1122,7 @@ function renderEnquiries() {
           <span class="row-type">${escapeHtml(e.type || 'enquiry')}</span>
           <span class="row-date">${formatTimestamp(e.createdAt)}</span>
         </div>
-        <div class="row-name">${escapeHtml(e.name || 'Anonymous')}</div>
+        <div class="row-name">${escapeHtml(e.name || e.customerName || 'Anonymous')}</div>
         ${productLine}${phoneLine}${emailLine}${msgLine}
       </div>
     `;
@@ -491,6 +1142,7 @@ async function loadNewsletter() {
 
 function renderNewsletter() {
   const list = document.getElementById('newsletterList');
+  if (!list) return;
   document.getElementById('newsletterCount').textContent = `${newsletterEntries.length} subscribers`;
 
   if (newsletterEntries.length === 0) {
@@ -510,38 +1162,29 @@ function renderNewsletter() {
 }
 
 /* ═══════════════════════════════════════
-   MONGODB ORDERS MANAGEMENT
+   MONGODB ORDERS MANAGEMENT (PROTECTED)
 ═══════════════════════════════════════ */
 let activeModalOrderId = null;
 
 async function loadOrders() {
   try {
-    // Load Stats
-    fetch('/api/orders/stats')
+    adminFetch('/api/orders/stats')
       .then((r) => r.json())
       .then((data) => {
         if (data.success && data.stats) {
           const s = data.stats;
-          const totEl = document.getElementById('statTotalOrders');
-          const revEl = document.getElementById('statTotalRevenue');
-          const penEl = document.getElementById('statPendingOrders');
-          const conEl = document.getElementById('statConfirmedOrders');
-          const proEl = document.getElementById('statProcessingOrders');
-          const delEl = document.getElementById('statDeliveredOrders');
-          const canEl = document.getElementById('statCancelledOrders');
-          if (totEl) totEl.textContent = s.totalOrders || 0;
-          if (revEl) revEl.textContent = '₹' + (s.totalRevenue || 0).toLocaleString('en-IN');
-          if (penEl) penEl.textContent = s.pendingOrders || 0;
-          if (conEl) conEl.textContent = s.confirmedOrders || 0;
-          if (proEl) proEl.textContent = s.processingOrders || 0;
-          if (delEl) delEl.textContent = s.deliveredOrders || 0;
-          if (canEl) canEl.textContent = s.cancelledOrders || 0;
+          if (document.getElementById('statTotalOrders')) document.getElementById('statTotalOrders').textContent = s.totalOrders || 0;
+          if (document.getElementById('statTotalRevenue')) document.getElementById('statTotalRevenue').textContent = '₹' + (s.totalRevenue || 0).toLocaleString('en-IN');
+          if (document.getElementById('statPendingOrders')) document.getElementById('statPendingOrders').textContent = s.pendingOrders || 0;
+          if (document.getElementById('statConfirmedOrders')) document.getElementById('statConfirmedOrders').textContent = s.confirmedOrders || 0;
+          if (document.getElementById('statProcessingOrders')) document.getElementById('statProcessingOrders').textContent = s.processingOrders || 0;
+          if (document.getElementById('statDeliveredOrders')) document.getElementById('statDeliveredOrders').textContent = s.deliveredOrders || 0;
+          if (document.getElementById('statCancelledOrders')) document.getElementById('statCancelledOrders').textContent = s.cancelledOrders || 0;
         }
       })
       .catch((err) => console.warn('Could not fetch order stats:', err));
 
-    // Load Orders List
-    const res = await fetch('/api/orders?limit=150');
+    const res = await adminFetch('/api/orders?limit=150');
     const data = await res.json();
     if (data.success) {
       orders = data.orders || [];
@@ -551,7 +1194,7 @@ async function loadOrders() {
     }
   } catch (err) {
     console.error('Failed to load orders from MongoDB:', err);
-    document.getElementById('ordersList').innerHTML = '<div class="empty">Could not connect to MongoDB server. Ensure backend server is running.</div>';
+    document.getElementById('ordersList').innerHTML = `<div class="empty">${escapeHtml(err.message || 'Could not connect to MongoDB server.')}</div>`;
   }
 }
 
@@ -563,14 +1206,10 @@ function renderOrders() {
   const container = document.getElementById('ordersList');
   if (!container) return;
 
-  const searchInput = document.getElementById('orderSearchInput');
-  const statusFilter = document.getElementById('orderStatusFilter');
-  const dateFilter = document.getElementById('orderDateFilter');
+  const search = (document.getElementById('orderSearchInput')?.value || '').toLowerCase().trim();
+  const status = document.getElementById('orderStatusFilter')?.value || 'all';
+  const dateVal = document.getElementById('orderDateFilter')?.value || 'all';
   const countLabel = document.getElementById('orderCountLabel');
-
-  const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
-  const status = statusFilter ? statusFilter.value : 'all';
-  const dateVal = dateFilter ? dateFilter.value : 'all';
 
   const now = new Date();
   const todayStr = now.toDateString();
@@ -591,23 +1230,14 @@ function renderOrders() {
     let dateMatch = true;
     if (dateVal !== 'all' && o.createdAt) {
       const oDate = new Date(o.createdAt);
-      if (dateVal === 'today') {
-        dateMatch = oDate.toDateString() === todayStr;
-      } else if (dateVal === '7days') {
-        const diffDays = (now - oDate) / (1000 * 60 * 60 * 24);
-        dateMatch = diffDays <= 7;
-      } else if (dateVal === 'month') {
-        dateMatch = oDate.getMonth() === now.getMonth() && oDate.getFullYear() === now.getFullYear();
-      }
+      if (dateVal === 'today') dateMatch = oDate.toDateString() === todayStr;
+      else if (dateVal === '7days') dateMatch = ((now - oDate) / (1000 * 60 * 60 * 24)) <= 7;
+      else if (dateVal === 'month') dateMatch = oDate.getMonth() === now.getMonth() && oDate.getFullYear() === now.getFullYear();
     }
-
     return statusMatch && searchMatch && dateMatch;
   });
 
-  if (countLabel) {
-    countLabel.textContent = `${filtered.length} of ${orders.length} orders`;
-  }
-
+  if (countLabel) countLabel.textContent = `${filtered.length} of ${orders.length} orders`;
   if (filtered.length === 0) {
     container.innerHTML = '<div class="empty">No orders found matching criteria.</div>';
     return;
@@ -620,23 +1250,18 @@ function renderOrders() {
     }) : '—';
     const currentStatus = (order.status || 'pending').toLowerCase();
     const statusClass = 'status-' + currentStatus;
-
-    // Render Items
     const items = order.items || [];
-    let orderMrpCalc = 0;
-    let orderOfferCalc = 0;
+
     const itemsTable = items.map((item) => {
       const qty = Number(item.quantity) || 1;
       const offerPrice = Number(item.offerPrice !== undefined ? item.offerPrice : item.price) || 0;
       const mrp = Number(item.mrp) > 0 ? Number(item.mrp) : offerPrice;
       const lineTotal = qty * offerPrice;
-      orderMrpCalc += (qty * mrp);
-      orderOfferCalc += lineTotal;
       const imgTag = item.image ? `<img src="${escapeHtml(item.image)}" alt="" class="order-item-img" onerror="this.onerror=null;this.src='../images/placeholder.jpg'">` : '';
       return `
         <tr>
           <td>${imgTag}<strong>${escapeHtml(item.name || 'Cracker Item')}</strong> ${item.sku ? `<span style="font-size:0.75rem;color:#888">(${escapeHtml(item.sku)})</span>` : ''}</td>
-          <td>${escapeHtml(item.pieces || '—')}</td>
+          <td>${escapeHtml(item.packSize || item.pieces || '—')}</td>
           <td style="text-align:center">${qty}</td>
           <td style="text-align:right">${mrp > offerPrice ? `<span style="text-decoration:line-through;color:#888">₹${mrp.toLocaleString('en-IN')}</span>` : `₹${mrp.toLocaleString('en-IN')}`}</td>
           <td style="text-align:right"><strong>₹${offerPrice.toLocaleString('en-IN')}</strong></td>
@@ -645,10 +1270,9 @@ function renderOrders() {
       `;
     }).join('');
 
-    const orderTotalMrp = Number(order.totalMrp) || orderMrpCalc;
-    const orderTotalOffer = Number(order.total || order.subtotal) || orderOfferCalc;
-    const orderSavings = Number(order.totalSavings || order.discount) || Math.max(0, orderTotalMrp - orderTotalOffer);
-
+    const orderTotalMrp = Number(order.totalMrp) || 0;
+    const orderTotalOffer = Number(order.total || order.subtotal) || 0;
+    const orderSavings = Number(order.totalSavings || order.discount) || 0;
     const idStr = order._id || order.orderNumber;
     const locLine = [cust.addressLine1 || cust.address, cust.city, cust.district, cust.state].filter(Boolean).join(', ') + (cust.pincode ? ' - ' + cust.pincode : '');
 
@@ -669,42 +1293,27 @@ function renderOrders() {
               <div class="cust-detail">📞 <strong>Mobile:</strong> ${escapeHtml(cust.phone || 'N/A')} ${cust.email ? `&middot; ✉️ <strong>Email:</strong> ${escapeHtml(cust.email)}` : ''}</div>
               <div class="cust-detail">📍 <strong>Address:</strong> ${escapeHtml(locLine || 'N/A')}</div>
               <div class="cust-detail">💳 <strong>Payment:</strong> ${(order.paymentMethod || 'direct_order').toUpperCase()} &middot; <span style="text-transform:capitalize;font-weight:600">${escapeHtml(order.paymentStatus || 'pending')}</span></div>
-              ${order.notes ? `<div class="cust-detail" style="color:#555">📝 <strong>Notes:</strong> ${escapeHtml(order.notes)}</div>` : ''}
+              ${order.policyAcknowledgement ? `<div class="cust-detail" style="color:#166534">&#10003; Policy Acknowledged (v${order.policyAcknowledgement.policyVersion || 1})</div>` : ''}
             </div>
             <div>
               <button type="button" class="btn-view-order" onclick="openOrderDetails('${idStr}')">👁️ View Order</button>
             </div>
           </div>
-
           <table class="order-items-table">
             <thead>
-              <tr>
-                <th>Cracker Item</th>
-                <th>Packing</th>
-                <th style="text-align:center">Qty</th>
-                <th style="text-align:right">MRP</th>
-                <th style="text-align:right">Offer Price</th>
-                <th style="text-align:right">Total</th>
-              </tr>
+              <tr><th>Cracker Item</th><th>Packing</th><th style="text-align:center">Qty</th><th style="text-align:right">MRP</th><th style="text-align:right">Offer Price</th><th style="text-align:right">Total</th></tr>
             </thead>
-            <tbody>
-              ${itemsTable}
-            </tbody>
+            <tbody>${itemsTable}</tbody>
           </table>
-
           <div class="order-footer">
             <div class="order-total-block">
               ${orderSavings > 0 ? `<div style="font-size:0.8rem;color:#888">Total MRP: <span style="text-decoration:line-through">₹${orderTotalMrp.toLocaleString('en-IN')}</span></div>` : ''}
-              <div>
-                <span>Grand Total:</span>
-                <span class="order-total-amount">₹${orderTotalOffer.toLocaleString('en-IN')}</span>
-              </div>
-              ${orderSavings > 0 ? `<div style="font-size:0.8rem;color:#166534;font-weight:600">🎉 Customer Saves: ₹${orderSavings.toLocaleString('en-IN')}</div>` : ''}
+              <div><span>Grand Total (incl. Tax/Shipping):</span> <span class="order-total-amount">₹${orderTotalOffer.toLocaleString('en-IN')}</span></div>
             </div>
             <div class="order-actions-block">
               <button type="button" class="btn-view-order" onclick="openOrderDetails('${idStr}')">👁️ View Details</button>
-              <button type="button" class="btn-invoice-pdf" onclick="downloadInvoicePDF('${idStr}')" title="Download Official PDF Invoice">📄 Download PDF</button>
-              <button type="button" class="btn-invoice-wa" onclick="shareInvoiceWhatsApp('${idStr}')" title="Share Invoice on Customer WhatsApp">💬 WhatsApp Invoice</button>
+              <button type="button" class="btn-invoice-pdf" onclick="downloadInvoicePDF('${idStr}')">📄 Download PDF</button>
+              <button type="button" class="btn-invoice-wa" onclick="shareInvoiceWhatsApp('${idStr}')">💬 WhatsApp Invoice</button>
               <label style="font-size:0.8rem;color:#666;margin-left:4px">Status:</label>
               <select class="status-select" onchange="updateOrderStatus('${idStr}', this.value)">
                 <option value="pending" ${currentStatus === 'pending' ? 'selected' : ''}>Pending</option>
@@ -723,15 +1332,9 @@ function renderOrders() {
   }).join('');
 }
 
-/* ═══════════════════════════════════════
-   INDIVIDUAL ORDER DETAILS MODAL
-═══════════════════════════════════════ */
 function openOrderDetails(orderId) {
   const order = orders.find((o) => (o._id === orderId || o.orderNumber === orderId));
-  if (!order) {
-    alert('Order details could not be found.');
-    return;
-  }
+  if (!order) { alert('Order details could not be found.'); return; }
   activeModalOrderId = orderId;
   const cust = order.shippingAddress || {};
   const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', {
@@ -755,7 +1358,7 @@ function openOrderDetails(orderId) {
   document.getElementById('modalCustAddress').textContent = cust.addressLine1 || cust.address || '—';
   document.getElementById('modalCustCity').textContent = cust.city || '—';
   document.getElementById('modalCustDistrict').textContent = cust.district || '—';
-  document.getElementById('modalCustState').textContent = cust.state || 'Tamil Nadu';
+  document.getElementById('modalCustState').textContent = cust.state || '—';
   document.getElementById('modalCustPincode').textContent = cust.pincode || '—';
 
   const notesWrap = document.getElementById('modalNotesWrap');
@@ -764,11 +1367,20 @@ function openOrderDetails(orderId) {
   if (notesText) {
     if (notesWrap) notesWrap.style.display = 'block';
     if (notesEl) notesEl.textContent = notesText;
-  } else {
-    if (notesWrap) notesWrap.style.display = 'none';
+  } else if (notesWrap) {
+    notesWrap.style.display = 'none';
   }
 
-  // Items table
+  const ackEl = document.getElementById('modalPolicyAckInfo');
+  if (ackEl) {
+    if (order.policyAcknowledgement && order.policyAcknowledgement.accepted) {
+      const ackAt = order.policyAcknowledgement.acceptedAt ? new Date(order.policyAcknowledgement.acceptedAt).toLocaleString('en-IN') : 'recorded';
+      ackEl.textContent = `✓ Policy & Safety Disclaimer acknowledged (Version ${order.policyAcknowledgement.policyVersion || 1} at ${ackAt})`;
+    } else {
+      ackEl.textContent = 'Policy acknowledgement not recorded (legacy order).';
+    }
+  }
+
   const tbody = document.getElementById('modalItemsTableBody');
   const items = order.items || [];
   let modalMrpCalc = 0;
@@ -787,9 +1399,9 @@ function openOrderDetails(orderId) {
         <tr>
           <td>${imgTag}<strong>${escapeHtml(item.name || 'Cracker Item')}</strong> ${item.sku ? `<span style="font-size:0.75rem;color:#888">(${escapeHtml(item.sku)})</span>` : ''}</td>
           <td>${escapeHtml(item.category || item.type || 'Firecracker')}</td>
-          <td>${escapeHtml(item.pieces || '—')}</td>
+          <td>${escapeHtml(item.packSize || item.pieces || '—')}</td>
           <td style="text-align:center"><strong>${q}</strong></td>
-          <td style="text-align:right">${mrp > offer ? `<span style="text-decoration:line-through;color:#888">₹${mrp.toLocaleString('en-IN')}</span>` : `₹${mrp.toLocaleString('en-IN')}`}</td>
+          <td style="text-align:right">₹${mrp.toLocaleString('en-IN')}</td>
           <td style="text-align:right"><strong>₹${offer.toLocaleString('en-IN')}</strong></td>
           <td style="text-align:right"><strong>₹${sub.toLocaleString('en-IN')}</strong></td>
         </tr>
@@ -797,30 +1409,26 @@ function openOrderDetails(orderId) {
     }).join('');
   }
 
-  // Financial & Payment
   const modalTotalMrp = Number(order.totalMrp) || modalMrpCalc;
-  const modalSubtotal = Number(order.subtotal || order.total) || modalOfferCalc;
+  const modalSubtotal = Number(order.subtotal) || modalOfferCalc;
   const modalSavings = Number(order.totalSavings || order.discount) || Math.max(0, modalTotalMrp - modalSubtotal);
+  const modalTax = Number(order.tax) || 0;
+  const modalShipping = Number(order.shippingCharge) || 0;
+  const modalTotal = Number(order.total) || (modalSubtotal + modalTax + modalShipping);
 
   document.getElementById('modalPaymentStatus').textContent = paymentStatus.toUpperCase();
   document.getElementById('modalPaymentMethod').textContent = (order.paymentMethod || 'direct_order').toUpperCase();
   document.getElementById('modalInvoiceNumber').textContent = order.invoiceNumber || 'Not Generated Yet';
-  
-  const elMrp = document.getElementById('modalTotalMrp');
-  if (elMrp) elMrp.textContent = '₹' + modalTotalMrp.toLocaleString('en-IN');
-  const elSavings = document.getElementById('modalTotalSavings');
-  if (elSavings) elSavings.textContent = '₹' + modalSavings.toLocaleString('en-IN');
 
-  const elSubtotal = document.getElementById('modalSubtotal');
-  if (elSubtotal) elSubtotal.textContent = '₹' + modalSubtotal.toLocaleString('en-IN');
-  document.getElementById('modalGrandTotal').textContent = '₹' + modalSubtotal.toLocaleString('en-IN');
+  if (document.getElementById('modalTotalMrp')) document.getElementById('modalTotalMrp').textContent = '₹' + modalTotalMrp.toLocaleString('en-IN');
+  if (document.getElementById('modalTotalSavings')) document.getElementById('modalTotalSavings').textContent = '₹' + modalSavings.toLocaleString('en-IN');
+  if (document.getElementById('modalSubtotal')) document.getElementById('modalSubtotal').textContent = '₹' + modalSubtotal.toLocaleString('en-IN');
+  if (document.getElementById('modalTaxLine')) document.getElementById('modalTaxLine').textContent = `${order.taxLabel || 'Applicable Taxes'}: ₹${modalTax.toLocaleString('en-IN')}`;
+  if (document.getElementById('modalShippingLine')) document.getElementById('modalShippingLine').textContent = `Shipping Charges: ₹${modalShipping.toLocaleString('en-IN')}`;
+  document.getElementById('modalGrandTotal').textContent = '₹' + modalTotal.toLocaleString('en-IN');
 
-  const statusSel = document.getElementById('modalStatusSelect');
-  if (statusSel) statusSel.value = status;
-
-  const paySel = document.getElementById('modalPaymentSelect');
-  if (paySel) paySel.value = paymentStatus;
-
+  if (document.getElementById('modalStatusSelect')) document.getElementById('modalStatusSelect').value = status;
+  if (document.getElementById('modalPaymentSelect')) document.getElementById('modalPaymentSelect').value = paymentStatus;
   document.getElementById('orderDetailsModalBackdrop').style.display = 'flex';
 }
 
@@ -867,9 +1475,8 @@ function modalDeleteOrder() {
 
 async function updateOrderPaymentStatus(orderId, newPaymentStatus) {
   try {
-    const res = await fetch('/api/orders/update-payment-status', {
+    const res = await adminFetch('/api/orders/update-payment-status', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: orderId, paymentStatus: newPaymentStatus })
     });
     const data = await res.json();
@@ -881,16 +1488,14 @@ async function updateOrderPaymentStatus(orderId, newPaymentStatus) {
       alert('Failed to update payment status: ' + (data.error || 'Server error'));
     }
   } catch (err) {
-    console.error('Error updating payment status:', err);
     alert('Failed to update payment status: ' + err.message);
   }
 }
 
 async function updateOrderStatus(orderId, newStatus) {
   try {
-    const res = await fetch('/api/orders/update-status', {
+    const res = await adminFetch('/api/orders/update-status', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: orderId, status: newStatus })
     });
     const data = await res.json();
@@ -900,77 +1505,45 @@ async function updateOrderStatus(orderId, newStatus) {
         ord.status = newStatus;
         if (data.invoiceNumber) ord.invoiceNumber = data.invoiceNumber;
         if (data.invoiceDate) ord.invoiceDate = data.invoiceDate;
-        if (newStatus === 'confirmed') ord.paymentStatus = 'confirmed';
       }
       renderOrders();
-      // Reload stats
-      fetch('/api/orders/stats')
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.success && data.stats) {
-            const penEl = document.getElementById('statPendingOrders');
-            const conEl = document.getElementById('statConfirmedOrders');
-            const proEl = document.getElementById('statProcessingOrders');
-            const delEl = document.getElementById('statDeliveredOrders');
-            const canEl = document.getElementById('statCancelledOrders');
-            if (penEl) penEl.textContent = data.stats.pendingOrders || 0;
-            if (conEl) conEl.textContent = data.stats.confirmedOrders || 0;
-            if (proEl) proEl.textContent = data.stats.processingOrders || 0;
-            if (delEl) delEl.textContent = data.stats.deliveredOrders || 0;
-            if (canEl) canEl.textContent = data.stats.cancelledOrders || 0;
-          }
-        })
-        .catch((err) => console.warn(err));
-
-      if (newStatus === 'confirmed' && data.invoiceNumber) {
-        alert(`Order confirmed!\nUnique Invoice #${data.invoiceNumber} has been generated automatically for this order.\nYou can now download the PDF invoice directly.`);
-      }
+      loadOrders();
     } else {
       alert('Failed to update status: ' + (data.error || 'Server error'));
     }
   } catch (err) {
-    console.error('Failed to update order status:', err);
     alert('Failed to update status: ' + err.message);
   }
 }
 
 async function deleteOrder(orderId, orderNum) {
-  if (!confirm(`Are you sure you want to permanently delete order #${orderNum}? This cannot be undone.`)) {
-    return;
-  }
+  if (!confirm(`Are you sure you want to permanently delete order #${orderNum}? This cannot be undone.`)) return;
   try {
-    const res = await fetch('/api/orders/delete', {
+    const res = await adminFetch('/api/orders/delete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: orderId })
     });
     const data = await res.json();
     if (data.success) {
       orders = orders.filter((o) => (o._id !== orderId && o.orderNumber !== orderId));
       renderOrders();
-      loadOrders(); // Refresh stats
+      loadOrders();
     } else {
       alert('Failed to delete order: ' + (data.error || 'Server error'));
     }
   } catch (err) {
-    console.error('Failed to delete order:', err);
     alert('Failed to delete order: ' + err.message);
   }
 }
 
 async function deleteAllOrders() {
-  if (!orders || orders.length === 0) {
-    alert('No orders to delete.');
-    return;
-  }
-  const confirmed = confirm(`Are you sure you want to permanently delete ALL ${orders.length} orders from MongoDB? This cannot be undone.`);
-  if (!confirmed) return;
-
+  if (!orders || orders.length === 0) { alert('No orders to delete.'); return; }
+  if (!confirm(`Are you sure you want to permanently delete ALL ${orders.length} orders from MongoDB?`)) return;
   try {
-    const res = await fetch('/api/orders/delete-all', { method: 'POST' });
+    const res = await adminFetch('/api/orders/delete-all', { method: 'POST' });
     const data = await res.json();
     if (data.success) {
-      alert(`Successfully deleted ${data.deleted} orders from MongoDB.`);
+      alert(`Successfully deleted ${data.deleted} orders.`);
       orders = [];
       renderOrders();
       loadOrders();
@@ -978,19 +1551,13 @@ async function deleteAllOrders() {
       alert('Failed to delete orders: ' + (data.error || 'Server error'));
     }
   } catch (err) {
-    console.error('Error clearing orders:', err);
     alert('Error clearing orders: ' + err.message);
   }
 }
 
 async function deleteAllEnquiries() {
-  if (!enquiries || enquiries.length === 0) {
-    alert('No enquiries to delete.');
-    return;
-  }
-  const confirmed = confirm(`Are you sure you want to permanently delete ALL ${enquiries.length} enquiries? This cannot be undone.`);
-  if (!confirmed) return;
-
+  if (!enquiries || enquiries.length === 0) { alert('No enquiries to delete.'); return; }
+  if (!confirm(`Delete ALL ${enquiries.length} enquiries?`)) return;
   try {
     const snap = await db.collection('enquiries').get();
     const batch = db.batch ? db.batch() : null;
@@ -1002,24 +1569,21 @@ async function deleteAllEnquiries() {
     }
     enquiries = [];
     renderEnquiries();
-    alert('All enquiries have been cleared.');
+    alert('All enquiries cleared.');
   } catch (err) {
-    console.error('Failed to delete enquiries:', err);
     alert('Error deleting enquiries: ' + err.message);
   }
 }
 
 /* ═══════════════════════════════════════════════════════════════
    AUTOMATIC PDF INVOICE GENERATION
-   Uses jsPDF & jsPDF-AutoTable
 ═══════════════════════════════════════════════════════════════ */
 async function ensureInvoiceNumber(order) {
   if (order.invoiceNumber) return order.invoiceNumber;
   try {
     const id = order._id || order.orderNumber;
-    const res = await fetch('/api/orders/generate-invoice', {
+    const res = await adminFetch('/api/orders/generate-invoice', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id })
     });
     const data = await res.json();
@@ -1029,10 +1593,7 @@ async function ensureInvoiceNumber(order) {
       renderOrders();
       return order.invoiceNumber;
     }
-  } catch (e) {
-    console.warn('Could not generate invoice on server:', e);
-  }
-  // Fallback client-side unique invoice number if offline
+  } catch (e) {}
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
   order.invoiceNumber = `INV-${dateStr}-${rand}`;
@@ -1042,65 +1603,44 @@ async function ensureInvoiceNumber(order) {
 
 async function downloadInvoicePDF(orderId) {
   const order = orders.find((o) => (o._id === orderId || o.orderNumber === orderId));
-  if (!order) {
-    alert('Order not found.');
-    return null;
-  }
+  if (!order) { alert('Order not found.'); return null; }
 
-  // Ensure invoice number exists in database
   await ensureInvoiceNumber(order);
-
   const jsPdfLib = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
-  if (!jsPdfLib) {
-    alert('PDF generator library is still loading. Please check your internet connection or try again in a few moments.');
-    return null;
-  }
+  if (!jsPdfLib) { alert('PDF generator library is still loading.'); return null; }
 
-  const doc = new jsPdfLib({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-    compress: true
-  });
-
-  // Standard ISO A4 Dimensions: 210mm x 297mm
+  const doc = new jsPdfLib({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
   doc.setProperties({
     title: `Invoice #${order.invoiceNumber || order.orderNumber}`,
-    subject: 'Order Invoice - Vel Agencies',
-    author: 'Vel Agencies',
-    creator: 'Vel Agencies A4 Invoice Generator'
+    subject: 'Order Invoice - M/s. VEL AGENCIES',
+    author: 'M/s. VEL AGENCIES'
   });
 
   const cust = order.shippingAddress || {};
-  const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN', {
-    day: 'numeric', month: 'short', year: 'numeric'
-  }) : new Date().toLocaleDateString('en-IN');
-  const invoiceDate = order.invoiceDate ? new Date(order.invoiceDate).toLocaleDateString('en-IN', {
-    day: 'numeric', month: 'short', year: 'numeric'
-  }) : orderDate;
+  const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('en-IN');
+  const invoiceDate = order.invoiceDate ? new Date(order.invoiceDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : orderDate;
 
-  // Header background banner
-  doc.setFillColor(26, 18, 8); // #1a1208
+  doc.setFillColor(26, 18, 8);
   doc.rect(0, 0, 210, 38, 'F');
-
-  // Gold accent bar
-  doc.setFillColor(184, 147, 58); // #b8933a
+  doc.setFillColor(184, 147, 58);
   doc.rect(0, 38, 210, 2, 'F');
 
-  // Company Branding Header
+  const licNo = currentLicenceData.licenceNumber || 'E/SC/TN/24/717';
+  const licRef = currentLicenceData.licenceReference || 'E60760';
+  const entityName = currentLicenceData.licensedEntity || 'M/s. VEL AGENCIES';
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.text('VEL AGENCIES', 14, 15);
+  doc.setFontSize(17);
+  doc.text(entityName.toUpperCase(), 14, 15);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(220, 215, 205);
-  doc.text('Direct from Sivakasi Factory - Premium Festive Fireworks & Crackers', 14, 21);
-  doc.text('No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109. | Phone: +91 9443430634', 14, 26);
-  doc.text('Email: hsr.velagencies@gmail.com | Helpline: +91 9443430634 | Lic: W/TN/DIS/04/2024', 14, 31);
+  doc.text('No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109, Tamil Nadu', 14, 21);
+  doc.text('Phone: +91 9443430634 | Email: hsr.velagencies@gmail.com', 14, 26);
+  doc.text(`PESO Licence: ${licNo} (Ref: ${licRef})`, 14, 31);
 
-  // Invoice title badge right-aligned (No Tax Invoice)
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(235, 190, 80);
@@ -1109,12 +1649,10 @@ async function downloadInvoicePDF(orderId) {
   doc.setTextColor(255, 255, 255);
   doc.text('CUSTOMER BILL / RECEIPT', 196, 23, { align: 'right' });
 
-  // 2-Column Info Blocks
   const boxTop = 46;
   const boxHeight = 36;
   const colWidth = 88;
 
-  // Left Box: Billed / Shipped To
   doc.setFillColor(248, 246, 240);
   doc.setDrawColor(226, 221, 210);
   doc.roundedRect(14, boxTop, colWidth, boxHeight, 2, 2, 'FD');
@@ -1123,58 +1661,43 @@ async function downloadInvoicePDF(orderId) {
   doc.setFontSize(9);
   doc.setTextColor(184, 147, 58);
   doc.text('BILLED & DELIVERED TO:', 18, boxTop + 7);
-
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(26, 18, 8);
-  doc.text(cust.name || 'Valued Customer', 18, boxTop + 13);
-
+  doc.text(cust.name || 'Customer', 18, boxTop + 13);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(70, 70, 70);
   doc.text(`Mobile: ${cust.phone || 'N/A'}${cust.email ? ' | Email: ' + cust.email : ''}`, 18, boxTop + 18, { maxWidth: 80 });
-  doc.text(`Address: ${cust.addressLine1 || cust.address || 'Standard Delivery Address'}`, 18, boxTop + 23, { maxWidth: 80 });
+  doc.text(`Address: ${cust.addressLine1 || cust.address || ''}`, 18, boxTop + 23, { maxWidth: 80 });
   const locLine = [cust.city, cust.district, cust.state].filter(Boolean).join(', ') + (cust.pincode ? ' - ' + cust.pincode : '');
-  doc.text(locLine || 'Tamil Nadu', 18, boxTop + 29, { maxWidth: 80 });
+  doc.text(locLine, 18, boxTop + 29, { maxWidth: 80 });
 
-  // Right Box: Invoice Details
   const rightX = 108;
   doc.setFillColor(248, 246, 240);
   doc.roundedRect(rightX, boxTop, colWidth, boxHeight, 2, 2, 'FD');
-
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(184, 147, 58);
   doc.text('INVOICE INFORMATION:', rightX + 4, boxTop + 7);
-
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(70, 70, 70);
-
   doc.text('Invoice No:', rightX + 4, boxTop + 13);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(26, 18, 8);
   doc.text(order.invoiceNumber || 'INV-PENDING', rightX + 32, boxTop + 13);
-
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(70, 70, 70);
   doc.text('Invoice Date:', rightX + 4, boxTop + 18);
   doc.text(invoiceDate, rightX + 32, boxTop + 18);
-
   doc.text('Order ID:', rightX + 4, boxTop + 23);
   doc.text(`#${order.orderNumber || '—'}`, rightX + 32, boxTop + 23);
-
   doc.text('Order Status:', rightX + 4, boxTop + 28);
-  doc.setFont('helvetica', 'bold');
   doc.text((order.status || 'Pending').toUpperCase(), rightX + 32, boxTop + 28);
-
-  doc.setFont('helvetica', 'normal');
   doc.text('Payment Status:', rightX + 4, boxTop + 33);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(order.paymentStatus === 'confirmed' || order.paymentStatus === 'paid' ? 22 : 180, 101, 20);
   doc.text((order.paymentStatus || 'Pending').toUpperCase(), rightX + 32, boxTop + 33);
 
-  // Table of Items
   const items = order.items || [];
   let totalMrpCalc = 0;
   let totalOfferCalc = 0;
@@ -1185,12 +1708,11 @@ async function downloadInvoicePDF(orderId) {
     const total = qty * offer;
     totalMrpCalc += (qty * mrp);
     totalOfferCalc += total;
-    const categoryName = item.category || item.material || 'Firecrackers';
     return [
       String(index + 1),
       `${item.name || 'Cracker Item'}${item.sku ? ` (${item.sku})` : ''}`,
-      categoryName,
-      item.pieces || '1 Box',
+      item.category || 'Fireworks',
+      item.packSize || item.pieces || '—',
       String(qty),
       `Rs. ${mrp.toLocaleString('en-IN')}`,
       `Rs. ${offer.toLocaleString('en-IN')}`,
@@ -1201,217 +1723,105 @@ async function downloadInvoicePDF(orderId) {
   if (doc.autoTable) {
     doc.autoTable({
       startY: 86,
-      head: [['#', 'Item Description', 'Category', 'Packing', 'Qty', 'MRP', 'Offer Rate', 'Amount']],
+      head: [['#', 'Item Description', 'Category', 'Pack Size', 'Qty', 'MRP', 'Offer Rate', 'Amount']],
       body: tableRows,
       theme: 'grid',
       margin: { left: 14, right: 14, top: 42, bottom: 20 },
       tableWidth: 182,
-      styles: {
-        fontSize: 8,
-        cellPadding: 2.6,
-        textColor: [30, 30, 30],
-        lineColor: [226, 221, 210]
-      },
-      headStyles: {
-        fillColor: [26, 18, 8],
-        textColor: [255, 255, 255],
-        fontStyle: 'bold',
-        halign: 'left'
-      },
-      columnStyles: {
-        0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 54 },
-        2: { cellWidth: 26 },
-        3: { cellWidth: 22 },
-        4: { cellWidth: 12, halign: 'center' },
-        5: { cellWidth: 20, halign: 'right' },
-        6: { cellWidth: 20, halign: 'right' },
-        7: { cellWidth: 20, halign: 'right' }
-      },
-      alternateRowStyles: {
-        fillColor: [252, 250, 247]
-      }
+      styles: { fontSize: 8, cellPadding: 2.6, textColor: [30, 30, 30], lineColor: [226, 221, 210] },
+      headStyles: { fillColor: [26, 18, 8], textColor: [255, 255, 255], fontStyle: 'bold' }
     });
   }
 
   let currentY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 6 : 140;
-
-  // Standard A4 Height = 297mm. Bottom footer ribbon starts at 285mm.
-  // Financial summary and signatory box require ~66mm.
-  // If currentY + 66 > 280, cleanly move summary and signature to next A4 page.
-  if (currentY + 66 > 280) {
+  if (currentY + 70 > 280) {
     doc.addPage('a4', 'portrait');
     currentY = 20;
   }
 
-  // Financial Summary Block
   const totalMrp = Number(order.totalMrp) || totalMrpCalc;
-  const subtotal = Number(order.subtotal || order.total) || totalOfferCalc;
+  const subtotal = Number(order.subtotal) || totalOfferCalc;
   const savings = Number(order.totalSavings || order.discount) || Math.max(0, totalMrp - subtotal);
-  const grandTotal = subtotal;
+  const tax = Number(order.tax) || 0;
+  const ship = Number(order.shippingCharge) || 0;
+  const grandTotal = Number(order.total) || (subtotal + tax + ship);
 
   const sumBoxX = 114;
   const sumBoxY = currentY;
   const sumBoxW = 82;
-
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(226, 221, 210);
-  doc.roundedRect(sumBoxX, sumBoxY, sumBoxW, 42, 2, 2, 'FD');
+  doc.roundedRect(sumBoxX, sumBoxY, sumBoxW, 48, 2, 2, 'FD');
 
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(90, 90, 90);
-  doc.text('Total MRP Value:', sumBoxX + 6, sumBoxY + 8);
-  doc.text(`Rs. ${totalMrp.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 8, { align: 'right' });
-
+  doc.text('Total MRP Value:', sumBoxX + 6, sumBoxY + 7);
+  doc.text(`Rs. ${totalMrp.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 7, { align: 'right' });
   doc.setTextColor(22, 101, 52);
-  doc.text('Diwali Festival Savings:', sumBoxX + 6, sumBoxY + 15);
-  doc.text(`- Rs. ${savings.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 15, { align: 'right' });
+  doc.text('Discount / Savings:', sumBoxX + 6, sumBoxY + 13);
+  doc.text(`- Rs. ${savings.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 13, { align: 'right' });
+  doc.setTextColor(70, 70, 70);
+  doc.text('Subtotal:', sumBoxX + 6, sumBoxY + 19);
+  doc.text(`Rs. ${subtotal.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 19, { align: 'right' });
+  doc.text(`${order.taxLabel || 'Applicable Taxes'}:`, sumBoxX + 6, sumBoxY + 25);
+  doc.text(`Rs. ${tax.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 25, { align: 'right' });
+  doc.text('Shipping Charges:', sumBoxX + 6, sumBoxY + 31);
+  doc.text(`Rs. ${ship.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 31, { align: 'right' });
 
-  doc.setTextColor(90, 90, 90);
-  doc.text('Delivery & Packaging:', sumBoxX + 6, sumBoxY + 22);
-  doc.setTextColor(22, 101, 52);
-  doc.text('FREE (Diwali Special)', sumBoxX + sumBoxW - 6, sumBoxY + 22, { align: 'right' });
-
-  // Grand Total line
   doc.setDrawColor(184, 147, 58);
-  doc.line(sumBoxX + 4, sumBoxY + 27, sumBoxX + sumBoxW - 4, sumBoxY + 27);
-
+  doc.line(sumBoxX + 4, sumBoxY + 35, sumBoxX + sumBoxW - 4, sumBoxY + 35);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10.2);
   doc.setTextColor(184, 147, 58);
-  doc.text('Payable Amount:', sumBoxX + 6, sumBoxY + 35);
-  doc.text(`Rs. ${grandTotal.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 35, { align: 'right' });
+  doc.text('Final Total:', sumBoxX + 6, sumBoxY + 42);
+  doc.text(`Rs. ${grandTotal.toLocaleString('en-IN')}`, sumBoxX + sumBoxW - 6, sumBoxY + 42, { align: 'right' });
 
-  // Left Notes & Safety Guidelines Block
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(26, 18, 8);
-  doc.text('Terms, Conditions & Safety Guidelines:', 14, sumBoxY + 8);
-
+  doc.text('Safety & Compliance Guidelines:', 14, sumBoxY + 8);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(90, 90, 90);
-  const notes = [
-    '• 100% Genuine Sivakasi Green Crackers certified with reduced emissions.',
-    '• Light fireworks outdoors only under adult supervision.',
-    '• Keep a bucket of water and sand nearby for emergency safety.',
-    '• Store crackers in a cool, dry place away from sparks or heat sources.',
-    '• Goods once dispatched cannot be returned or exchanged due to safety norms.'
-  ];
-  notes.forEach((n, idx) => {
-    doc.text(n, 14, sumBoxY + 14 + (idx * 4.5));
-  });
-
-  // Authorized Signatory
-  const signY = sumBoxY + 48;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(100, 100, 100);
-  doc.text('For Vel Agencies', 196, signY, { align: 'right' });
-  doc.setFont('helvetica', 'bold');
-  doc.text('Authorized Signatory', 196, signY + 10, { align: 'right' });
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7);
-  doc.text('(Digitally Generated Invoice - No Physical Signature Required)', 196, signY + 14, { align: 'right' });
-
-  // Draw Bottom Footer Ribbon on all A4 pages
-  const totalPages = doc.internal.getNumberOfPages();
-  for (let p = 1; p <= totalPages; p++) {
-    doc.setPage(p);
-    doc.setFillColor(26, 18, 8);
-    doc.rect(0, 285, 210, 12, 'F');
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(230, 225, 215);
-    doc.text('Wishing you and your family a safe, prosperous, and sparkling celebration! Vel Agencies, Hosur - 635 109.', 105, 291.5, { align: 'center' });
-    doc.setFontSize(7);
-    doc.setTextColor(184, 147, 58);
-    doc.text(`A4 • Page ${p} of ${totalPages}`, 196, 291.5, { align: 'right' });
-  }
+  [
+    '• Handle & ignite fireworks strictly per manufacturer instructions.',
+    '• Use outdoors only under adult supervision; keep water & sand nearby.',
+    '• Store in a cool, dry place away from children and heat sources.',
+    '• Fulfillment is subject to applicable Central, State & PESO rules.'
+  ].forEach((n, idx) => doc.text(n, 14, sumBoxY + 14 + (idx * 4.8)));
 
   const filename = `Invoice_${order.invoiceNumber || order.orderNumber}.pdf`;
   doc.save(filename);
-
   return { doc, filename, order };
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   WHATSAPP INVOICE SHARING
-═══════════════════════════════════════════════════════════════ */
 async function shareInvoiceWhatsApp(orderId) {
   const order = orders.find((o) => (o._id === orderId || o.orderNumber === orderId));
-  if (!order) {
-    alert('Order not found.');
-    return;
-  }
-
-  // Ensure invoice is generated and download PDF
+  if (!order) { alert('Order not found.'); return; }
   const result = await downloadInvoicePDF(orderId);
   const cust = order.shippingAddress || {};
   const rawPhone = (cust.phone || '').replace(/[^0-9]/g, '');
   const cleanPhone = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
-
-  if (!cleanPhone) {
-    alert('No valid phone number found for this customer. Please check the customer phone field.');
-    return;
-  }
-
-  const items = order.items || [];
-  let totalMrpCalc = 0;
-  const itemsText = items.map((it, idx) => {
-    const q = it.quantity || 1;
-    const offer = Number(it.offerPrice !== undefined ? it.offerPrice : it.price) || 0;
-    const mrp = Number(it.mrp) > 0 ? Number(it.mrp) : offer;
-    totalMrpCalc += (q * mrp);
-    const priceStr = mrp > offer ? `₹${offer.toLocaleString('en-IN')} (MRP: ~₹${mrp.toLocaleString('en-IN')}~)` : `₹${offer.toLocaleString('en-IN')}`;
-    return `${idx + 1}. *${it.name || 'Cracker'}* (${it.pieces || 'Pack'}) x ${q} @ ${priceStr} = *₹${(offer * q).toLocaleString('en-IN')}*`;
-  }).join('\n');
+  if (!cleanPhone) { alert('No valid phone number found for this customer.'); return; }
 
   const grandTotal = Number(order.total || order.subtotal) || 0;
-  const totalMrp = Number(order.totalMrp) || totalMrpCalc;
-  const totalSavings = Number(order.totalSavings || order.discount) || Math.max(0, totalMrp - grandTotal);
   const invoiceNum = order.invoiceNumber || 'INV-PENDING';
-
   const msg = [
-    `🎆 *VEL AGENCIES - ORDER INVOICE* 🎆`,
-    `----------------------------------------`,
+    `🎆 *M/s. VEL AGENCIES - ORDER DETAILS* 🎆`,
     `*Invoice No:* ${invoiceNum}`,
     `*Order ID:* #${order.orderNumber || ''}`,
-    `*Order Date:* ${new Date(order.createdAt || Date.now()).toLocaleDateString('en-IN')}`,
-    ``,
-    `*Customer Details:*`,
-    `• *Name:* ${cust.name || 'Valued Customer'}`,
-    `• *Phone:* ${cust.phone || 'N/A'}`,
-    `• *Delivery Location:* ${cust.city || cust.addressLine1 || 'Tamil Nadu'}`,
-    ``,
-    `*Items Ordered:*`,
-    itemsText,
-    ``,
-    totalSavings > 0 ? `*Total MRP:* ~₹${totalMrp.toLocaleString('en-IN')}~\n*🎉 Festival Savings:* ₹${totalSavings.toLocaleString('en-IN')} OFF` : ``,
-    `*Payable Amount:* *₹${grandTotal.toLocaleString('en-IN')}*`,
-    `*Payment Mode:* ${(order.paymentMethod || 'Direct Order').toUpperCase()}`,
-    `*Payment Status:* ${(order.paymentStatus || 'Pending').toUpperCase()}`,
-    `*Order Status:* ${(order.status || 'Confirmed').toUpperCase()}`,
-    `----------------------------------------`,
-    `✨ *Thank you for celebrating with Vel Agencies!*`,
-    `📄 Your official PDF invoice (*${result ? result.filename : 'Invoice.pdf'}*) has been generated. We have attached the invoice document copy for your reference!`,
-    ``,
-    `📍 Address: No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109.`,
-    `🗺️ Google Maps: https://maps.google.com/maps?q=12.737351,77.830307`,
-    `📞 Vel Agencies Helpline: +91 9443430634`
-  ].filter(Boolean).join('\n');
+    `*Total Value:* ₹${grandTotal.toLocaleString('en-IN')}`,
+    `*Status:* ${(order.status || 'Pending').toUpperCase()}`,
+    `📄 PDF Invoice (*${result ? result.filename : 'Invoice.pdf'}*) generated.`
+  ].join('\n');
 
   window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-
-  setTimeout(() => {
-    alert(`✅ Invoice PDF has been downloaded to your device!\n💬 WhatsApp chat opened for ${cust.name || 'Customer'} (${cleanPhone}).\n\n📎 Please attach the downloaded PDF invoice directly into the WhatsApp chat.`);
-  }, 400);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   CATEGORY MANAGEMENT
-═══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════
+   CATEGORY & CRACKER TYPE MANAGEMENT
+═══════════════════════════════════════ */
 async function loadCategories() {
   try {
     const res = await fetch('/api/categories');
@@ -1422,38 +1832,28 @@ async function loadCategories() {
       populateCategoryAndTypeSelects();
     }
   } catch (err) {
-    console.warn('Could not load categories from /api/categories:', err);
+    console.warn('Could not load categories:', err);
   }
 }
 
 function renderCategories() {
   const container = document.getElementById('categoriesList');
   if (!container) return;
-  const searchInput = document.getElementById('categorySearchInput');
-  const search = (searchInput ? searchInput.value : '').toLowerCase().trim();
+  const search = (document.getElementById('categorySearchInput')?.value || '').toLowerCase().trim();
   const label = document.getElementById('categoryCountLabel');
-
-  const filtered = categories.filter((c) => {
-    return !search || (c.name || '').toLowerCase().includes(search) || (c.slug || '').toLowerCase().includes(search);
-  });
-
+  const filtered = categories.filter((c) => !search || (c.name || '').toLowerCase().includes(search) || (c.slug || '').toLowerCase().includes(search));
   if (label) label.textContent = `${filtered.length} of ${categories.length} categories`;
-
   if (filtered.length === 0) {
-    container.innerHTML = '<div class="empty" style="grid-column:1/-1">No categories found. Click "+ Add Category" to create one.</div>';
+    container.innerHTML = '<div class="empty" style="grid-column:1/-1">No categories found.</div>';
     return;
   }
-
   container.innerHTML = filtered.map((c) => {
     const catId = c._id || c.slug;
     const typeCount = crackerTypes.filter((t) => t.categorySlug === c.slug).length;
     return `
-      <div class="item-manage-card" id="cat-card-${catId}">
+      <div class="item-manage-card">
         <div>
-          <div class="item-manage-head">
-            <h3 class="item-manage-title">📁 ${escapeHtml(c.name)}</h3>
-            <span class="item-slug-pill">${escapeHtml(c.slug)}</span>
-          </div>
+          <div class="item-manage-head"><h3 class="item-manage-title">📁 ${escapeHtml(c.name)}</h3><span class="item-slug-pill">${escapeHtml(c.slug)}</span></div>
           <span class="item-category-pill">${typeCount} Cracker Types</span>
           <p class="item-desc">${escapeHtml(c.description || 'No description provided.')}</p>
         </div>
@@ -1482,9 +1882,7 @@ function openCategoryModal(catId) {
   const nameInput = document.getElementById('cat_name');
   const slugInput = document.getElementById('cat_slug');
   const descInput = document.getElementById('cat_description');
-  const errEl = document.getElementById('categoryFormError');
-
-  errEl.textContent = '';
+  document.getElementById('categoryFormError').textContent = '';
   form.reset();
   slugInput.dataset.manual = '';
 
@@ -1519,41 +1917,23 @@ async function saveCategory(event) {
   const errEl = document.getElementById('categoryFormError');
   const btn = document.getElementById('saveCategoryBtn');
 
-  if (!name || !slug) {
-    errEl.textContent = 'Category name and slug are required.';
-    return false;
-  }
-
-  // Prevent duplicate category name client-side
-  const dup = categories.find((c) => (c._id !== id && c.slug !== id) && (
-    (c.name || '').toLowerCase() === name.toLowerCase() || (c.slug || '').toLowerCase() === slug
-  ));
-  if (dup) {
-    errEl.textContent = `A category with name "${name}" or slug "${slug}" already exists.`;
-    return false;
-  }
-
+  if (!name || !slug) { errEl.textContent = 'Category name and slug are required.'; return false; }
   btn.disabled = true;
   btn.textContent = 'Saving...';
 
   try {
     const endpoint = id ? '/api/categories/update' : '/api/categories';
     const payload = id ? { id, name, slug, description } : { name, slug, description };
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    const res = await adminFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
     const data = await res.json();
     if (data.success) {
       closeCategoryModal();
       await loadCategories();
-      alert(`Category "${name}" saved successfully!`);
     } else {
       errEl.textContent = data.error || 'Failed to save category.';
     }
   } catch (err) {
-    errEl.textContent = err.message || 'Server error while saving category.';
+    errEl.textContent = err.message;
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save Category';
@@ -1562,30 +1942,17 @@ async function saveCategory(event) {
 }
 
 async function deleteCategory(id, name) {
-  if (!confirm(`Are you sure you want to delete category "${name}"?\nCracker types assigned to this category should be reassigned.`)) {
-    return;
-  }
+  if (!confirm(`Delete category "${name}"?`)) return;
   try {
-    const res = await fetch('/api/categories/delete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id })
-    });
+    const res = await adminFetch('/api/categories/delete', { method: 'POST', body: JSON.stringify({ id }) });
     const data = await res.json();
-    if (data.success) {
-      await loadCategories();
-      alert(`Category "${name}" deleted.`);
-    } else {
-      alert('Failed to delete category: ' + (data.error || 'Server error'));
-    }
+    if (data.success) await loadCategories();
+    else alert(data.error || 'Failed to delete category');
   } catch (err) {
-    alert('Error deleting category: ' + err.message);
+    alert(err.message);
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   CRACKER TYPE MANAGEMENT
-═══════════════════════════════════════════════════════════════ */
 async function loadTypes() {
   try {
     const res = await fetch('/api/types');
@@ -1596,46 +1963,36 @@ async function loadTypes() {
       populateCategoryAndTypeSelects();
     }
   } catch (err) {
-    console.warn('Could not load cracker types from /api/types:', err);
+    console.warn('Could not load cracker types:', err);
   }
 }
 
 function renderTypes() {
   const container = document.getElementById('typesList');
   if (!container) return;
-  const searchInput = document.getElementById('typeSearchInput');
-  const search = (searchInput ? searchInput.value : '').toLowerCase().trim();
+  const search = (document.getElementById('typeSearchInput')?.value || '').toLowerCase().trim();
   const catFilter = document.getElementById('typeCategoryFilter')?.value || 'all';
   const label = document.getElementById('typeCountLabel');
 
   const filtered = crackerTypes.filter((t) => {
     const catMatch = catFilter === 'all' || t.categorySlug === catFilter;
-    const textMatch = !search ||
-      (t.name || '').toLowerCase().includes(search) ||
-      (t.slug || '').toLowerCase().includes(search) ||
-      (t.description || '').toLowerCase().includes(search);
+    const textMatch = !search || (t.name || '').toLowerCase().includes(search) || (t.slug || '').toLowerCase().includes(search);
     return catMatch && textMatch;
   });
 
   if (label) label.textContent = `${filtered.length} of ${crackerTypes.length} cracker types`;
-
   if (filtered.length === 0) {
-    container.innerHTML = '<div class="empty" style="grid-column:1/-1">No cracker types found. Click "+ Add Cracker Type" to create one.</div>';
+    container.innerHTML = '<div class="empty" style="grid-column:1/-1">No cracker types found.</div>';
     return;
   }
-
   container.innerHTML = filtered.map((t) => {
     const typeId = t._id || t.slug;
     const parentCat = categories.find((c) => c.slug === t.categorySlug);
-    const parentName = parentCat ? parentCat.name : (t.categorySlug || 'General');
     return `
-      <div class="item-manage-card" id="type-card-${typeId}">
+      <div class="item-manage-card">
         <div>
-          <div class="item-manage-head">
-            <h3 class="item-manage-title">🏷️ ${escapeHtml(t.name)}</h3>
-            <span class="item-slug-pill">${escapeHtml(t.slug)}</span>
-          </div>
-          <span class="item-category-pill">📁 ${escapeHtml(parentName)}</span>
+          <div class="item-manage-head"><h3 class="item-manage-title">🏷️ ${escapeHtml(t.name)}</h3><span class="item-slug-pill">${escapeHtml(t.slug)}</span></div>
+          <span class="item-category-pill">📁 ${escapeHtml(parentCat ? parentCat.name : (t.categorySlug || 'General'))}</span>
           <p class="item-desc">${escapeHtml(t.description || 'No description provided.')}</p>
         </div>
         <div class="item-actions">
@@ -1664,13 +2021,10 @@ function openTypeModal(typeId) {
   const slugInput = document.getElementById('typ_slug');
   const catSelect = document.getElementById('typ_category');
   const descInput = document.getElementById('typ_description');
-  const errEl = document.getElementById('typeFormError');
-
-  errEl.textContent = '';
+  document.getElementById('typeFormError').textContent = '';
   form.reset();
   slugInput.dataset.manual = '';
 
-  // Populate category options in type modal
   catSelect.innerHTML = '<option value="">Select Category</option>' + categories.map((c) => `
     <option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>
   `).join('');
@@ -1708,45 +2062,23 @@ async function saveType(event) {
   const errEl = document.getElementById('typeFormError');
   const btn = document.getElementById('saveTypeBtn');
 
-  if (!name || !slug) {
-    errEl.textContent = 'Cracker type name and slug are required.';
-    return false;
-  }
-  if (!categorySlug) {
-    errEl.textContent = 'Please choose a parent category.';
-    return false;
-  }
-
-  // Prevent duplicate type name client-side
-  const dup = crackerTypes.find((t) => (t._id !== id && t.slug !== id) && (
-    (t.name || '').toLowerCase() === name.toLowerCase() || (t.slug || '').toLowerCase() === slug
-  ));
-  if (dup) {
-    errEl.textContent = `A cracker type with name "${name}" or slug "${slug}" already exists.`;
-    return false;
-  }
-
+  if (!name || !slug || !categorySlug) { errEl.textContent = 'Name, slug, and parent category are required.'; return false; }
   btn.disabled = true;
   btn.textContent = 'Saving...';
 
   try {
     const endpoint = id ? '/api/types/update' : '/api/types';
     const payload = id ? { id, name, slug, categorySlug, description } : { name, slug, categorySlug, description };
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    const res = await adminFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
     const data = await res.json();
     if (data.success) {
       closeTypeModal();
       await loadTypes();
-      alert(`Cracker Type "${name}" saved successfully!`);
     } else {
       errEl.textContent = data.error || 'Failed to save cracker type.';
     }
   } catch (err) {
-    errEl.textContent = err.message || 'Server error while saving cracker type.';
+    errEl.textContent = err.message;
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save Cracker Type';
@@ -1755,89 +2087,56 @@ async function saveType(event) {
 }
 
 async function deleteType(id, name) {
-  if (!confirm(`Are you sure you want to delete cracker type "${name}"?`)) {
-    return;
-  }
+  if (!confirm(`Delete cracker type "${name}"?`)) return;
   try {
-    const res = await fetch('/api/types/delete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id })
-    });
+    const res = await adminFetch('/api/types/delete', { method: 'POST', body: JSON.stringify({ id }) });
     const data = await res.json();
-    if (data.success) {
-      await loadTypes();
-      alert(`Cracker type "${name}" deleted.`);
-    } else {
-      alert('Failed to delete cracker type: ' + (data.error || 'Server error'));
-    }
+    if (data.success) await loadTypes();
+    else alert(data.error || 'Failed to delete cracker type');
   } catch (err) {
-    alert('Error deleting cracker type: ' + err.message);
+    alert(err.message);
   }
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   DYNAMIC DROPDOWN SYNCHRONIZATION
-═══════════════════════════════════════════════════════════════ */
 function populateCategoryAndTypeSelects() {
-  // 1. Product Form Category (#f_material)
   const fMaterial = document.getElementById('f_material');
   if (fMaterial && categories.length > 0) {
     const cur = fMaterial.value;
-    fMaterial.innerHTML = categories.map((c) => `
-      <option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>
-    `).join('');
+    fMaterial.innerHTML = categories.map((c) => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`).join('');
     if (cur && categories.some((c) => c.slug === cur)) fMaterial.value = cur;
   }
-
-  // 2. Product Form Type (#f_type)
   const fType = document.getElementById('f_type');
   if (fType && crackerTypes.length > 0) {
     const cur = fType.value;
-    fType.innerHTML = crackerTypes.map((t) => `
-      <option value="${escapeHtml(t.slug)}">${escapeHtml(t.name)}</option>
-    `).join('');
+    fType.innerHTML = crackerTypes.map((t) => `<option value="${escapeHtml(t.slug)}">${escapeHtml(t.name)}</option>`).join('');
     if (cur && crackerTypes.some((t) => t.slug === cur)) fType.value = cur;
   }
-
-  // 3. Products Filter Category (#materialFilterAdmin)
   const matFilter = document.getElementById('materialFilterAdmin');
   if (matFilter && categories.length > 0) {
     const cur = matFilter.value;
-    matFilter.innerHTML = '<option value="all">All Categories</option>' + categories.map((c) => `
-      <option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>
-    `).join('');
+    matFilter.innerHTML = '<option value="all">All Categories</option>' + categories.map((c) => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`).join('');
     if (cur) matFilter.value = cur;
   }
-
-  // 4. Products Filter Type (#typeFilterAdmin)
   const typFilter = document.getElementById('typeFilterAdmin');
   if (typFilter && crackerTypes.length > 0) {
     const cur = typFilter.value;
-    typFilter.innerHTML = '<option value="all">All Types</option>' + crackerTypes.map((t) => `
-      <option value="${escapeHtml(t.slug)}">${escapeHtml(t.name)}</option>
-    `).join('');
+    typFilter.innerHTML = '<option value="all">All Types</option>' + crackerTypes.map((t) => `<option value="${escapeHtml(t.slug)}">${escapeHtml(t.name)}</option>`).join('');
     if (cur) typFilter.value = cur;
   }
-
-  // 5. Cracker Types Filter Category (#typeCategoryFilter)
   const tCatFilter = document.getElementById('typeCategoryFilter');
   if (tCatFilter && categories.length > 0) {
     const cur = tCatFilter.value;
-    tCatFilter.innerHTML = '<option value="all">All Categories</option>' + categories.map((c) => `
-      <option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>
-    `).join('');
+    tCatFilter.innerHTML = '<option value="all">All Categories</option>' + categories.map((c) => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name)}</option>`).join('');
     if (cur) tCatFilter.value = cur;
   }
 }
 
-// Initial background load of categories and types
 loadCategories();
 loadTypes();
 
-/* ═══════════════════════════════════════════════════════════════
+/* ═══════════════════════════════════════
    GLOBAL STOREWIDE OFFER MANAGEMENT
-═══════════════════════════════════════════════════════════════ */
+═══════════════════════════════════════ */
 let currentOfferData = {
   enabled: true,
   percentage: 80,
@@ -1851,12 +2150,9 @@ async function loadOfferSettings() {
     const data = await res.json();
     if (data.success && data.offer) {
       currentOfferData = data.offer;
-      const enEl = document.getElementById('offerEnabled');
-      const pctEl = document.getElementById('offerPercentInput');
-      const banEl = document.getElementById('offerBannerInput');
-      if (enEl) enEl.checked = Boolean(data.offer.enabled);
-      if (pctEl) pctEl.value = data.offer.percentage !== undefined ? data.offer.percentage : 80;
-      if (banEl) banEl.value = data.offer.banner || '';
+      if (document.getElementById('offerEnabled')) document.getElementById('offerEnabled').checked = Boolean(data.offer.enabled);
+      if (document.getElementById('offerPercentInput')) document.getElementById('offerPercentInput').value = data.offer.percentage !== undefined ? data.offer.percentage : 80;
+      if (document.getElementById('offerBannerInput')) document.getElementById('offerBannerInput').value = data.offer.banner || '';
       updateOfferPreview();
     }
   } catch (err) {
@@ -1873,76 +2169,47 @@ function setOfferPreset(pct) {
 }
 
 function updateOfferPreview() {
-  const enEl = document.getElementById('offerEnabled');
-  const pctEl = document.getElementById('offerPercentInput');
+  const enabled = document.getElementById('offerEnabled')?.checked ?? true;
+  const pct = parseInt(document.getElementById('offerPercentInput')?.value, 10) || 0;
   const badgeEl = document.getElementById('previewBadge');
   const offerPriceEl = document.getElementById('previewOfferPrice');
   const origPriceEl = document.getElementById('previewOriginalPrice');
   const savingsTextEl = document.getElementById('previewSavingsText');
-
-  const enabled = enEl ? enEl.checked : true;
-  const pct = pctEl ? (parseInt(pctEl.value, 10) || 0) : 80;
-
   const sampleMrp = 1460;
 
   if (enabled && pct > 0) {
     const offerPrice = Math.round(sampleMrp * (1 - (pct / 100)));
     const savings = sampleMrp - offerPrice;
-
-    if (badgeEl) {
-      badgeEl.style.display = 'block';
-      badgeEl.textContent = `${pct}% off`;
-    }
+    if (badgeEl) { badgeEl.style.display = 'block'; badgeEl.textContent = `${pct}% off`; }
     if (offerPriceEl) offerPriceEl.textContent = `₹${offerPrice.toLocaleString('en-IN')}`;
-    if (origPriceEl) {
-      origPriceEl.style.display = 'inline';
-      origPriceEl.textContent = `₹${sampleMrp.toLocaleString('en-IN')}`;
-    }
-    if (savingsTextEl) {
-      savingsTextEl.style.display = 'block';
-      savingsTextEl.textContent = `Customer Saves ₹${savings.toLocaleString('en-IN')} (${pct}% OFF)`;
-    }
+    if (origPriceEl) { origPriceEl.style.display = 'inline'; origPriceEl.textContent = `₹${sampleMrp.toLocaleString('en-IN')}`; }
+    if (savingsTextEl) { savingsTextEl.style.display = 'block'; savingsTextEl.textContent = `Customer Saves ₹${savings.toLocaleString('en-IN')} (${pct}% OFF)`; }
   } else {
     if (badgeEl) badgeEl.style.display = 'none';
     if (offerPriceEl) offerPriceEl.textContent = `₹${sampleMrp.toLocaleString('en-IN')}`;
     if (origPriceEl) origPriceEl.style.display = 'none';
-    if (savingsTextEl) {
-      savingsTextEl.style.display = 'block';
-      savingsTextEl.textContent = `Standard Pricing (Storewide discount disabled)`;
-    }
+    if (savingsTextEl) { savingsTextEl.style.display = 'block'; savingsTextEl.textContent = `Standard Pricing (Storewide discount disabled)`; }
   }
 }
 
 async function saveOfferSettings() {
-  const enEl = document.getElementById('offerEnabled');
-  const pctEl = document.getElementById('offerPercentInput');
-  const banEl = document.getElementById('offerBannerInput');
+  const enabled = document.getElementById('offerEnabled')?.checked ?? true;
+  const percentage = parseInt(document.getElementById('offerPercentInput')?.value, 10) || 80;
+  const banner = document.getElementById('offerBannerInput')?.value.trim() || '';
   const alertEl = document.getElementById('offerSaveAlert');
-
-  const enabled = enEl ? enEl.checked : true;
-  const percentage = pctEl ? (parseInt(pctEl.value, 10) || 80) : 80;
-  const banner = banEl ? banEl.value.trim() : '';
 
   if (percentage <= 0 || percentage >= 100) {
     if (alertEl) {
       alertEl.style.display = 'block';
-      alertEl.style.background = '#fef2f2';
-      alertEl.style.color = '#991b1b';
-      alertEl.style.border = '1px solid #fecaca';
       alertEl.textContent = 'Please enter a valid discount percentage between 1% and 99%.';
     }
     return;
   }
 
   try {
-    const res = await fetch('/api/settings/offer', {
+    const res = await adminFetch('/api/settings/offer', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        enabled,
-        percentage,
-        banner
-      })
+      body: JSON.stringify({ enabled, percentage, banner })
     });
     const data = await res.json();
     if (data.success) {
@@ -1952,28 +2219,16 @@ async function saveOfferSettings() {
         alertEl.style.background = '#f0fdf4';
         alertEl.style.color = '#166534';
         alertEl.style.border = '1px solid #bbf7d0';
-        alertEl.innerHTML = `✅ <strong>Success!</strong> Storewide discount set to <strong>${percentage}% OFF</strong>. Product cards in the storefront will now show the <strong>${percentage}% off</strong> green badge and strikethrough original prices!`;
+        alertEl.innerHTML = `✅ <strong>Success!</strong> Storewide discount set to <strong>${percentage}% OFF</strong>.`;
       }
-      setTimeout(() => {
-        if (alertEl) alertEl.style.display = 'none';
-      }, 5000);
-    } else {
-      if (alertEl) {
-        alertEl.style.display = 'block';
-        alertEl.style.background = '#fef2f2';
-        alertEl.style.color = '#991b1b';
-        alertEl.style.border = '1px solid #fecaca';
-        alertEl.textContent = 'Failed to save offer: ' + (data.error || 'Server error');
-      }
+    } else if (alertEl) {
+      alertEl.style.display = 'block';
+      alertEl.textContent = 'Failed to save offer: ' + (data.error || 'Server error');
     }
   } catch (err) {
-    console.error('Save offer error:', err);
     if (alertEl) {
       alertEl.style.display = 'block';
-      alertEl.style.background = '#fef2f2';
-      alertEl.style.color = '#991b1b';
-      alertEl.style.border = '1px solid #fecaca';
-      alertEl.textContent = 'Network error saving offer: ' + err.message;
+      alertEl.textContent = 'Error saving offer: ' + err.message;
     }
   }
 }

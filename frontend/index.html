@@ -1,14 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
   <link rel="icon" type="image/png" href="images/tj.png" />
-  <title>Vel Agencies – Premium Diwali Crackers & Fireworks</title>
+  <title>Vel Agencies – Licensed Diwali Crackers &amp; Fireworks</title>
   <meta name="description"
-    content="Vel Agencies – Premium quality fireworks, sparklers, and festive crackers." />
+    content="M/s. VEL AGENCIES – Fireworks, sparklers, and festive crackers with safety guidelines, PESO licence details, and statutory delivery compliance." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -37,10 +37,12 @@
       <li><a onclick="navigate('about')" data-page="about">About Us</a></li>
       <li><a onclick="navigate('collections')" data-page="collections">Collections</a></li>
       <li><a onclick="navigate('catalog')" data-page="catalog">Catalog</a></li>
+      <li><a onclick="navigate('licence-information')" data-page="licence-information">Licence</a></li>
+      <li><a onclick="navigate('safety-information')" data-page="safety-information">Safety</a></li>
       <li><a onclick="navigate('contact')" data-page="contact">Contact Us</a></li>
     </ul>
-    <div style="display:flex;align-items:center;gap:18px">
-      <span class="nav-icon" title="Search" onclick="navigate('catalog')">&#9740;</span>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span class="nav-icon" title="Search Catalog" onclick="navigate('catalog')">&#9740;</span>
       <div class="nav-cart-btn" onclick="openCart()" title="View Cart">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
@@ -59,7 +61,7 @@
 
   <!-- ═══════════════════════════════════════
      PAGE: HOME
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page active" id="page-home">
 
     <section class="hero">
@@ -67,18 +69,37 @@
       <div class="hero-img-wrap"></div>
       <div class="hero-overlay"></div>
       <div class="hero-content">
-        <div class="hero-eyebrow">Vel Agencies &nbsp;·&nbsp; Premium Quality Crackers</div>
+        <div class="hero-eyebrow">M/s. VEL AGENCIES &nbsp;·&nbsp; PESO Ref: E60760</div>
         <h1 class="hero-title">Celebrate<br><em>Diwali with</em><br>Brilliant Sparks.</h1>
-        <p class="hero-sub">Experience Vel Agencies' finest direct-from-factory fireworks, sparkling flowerpots, aerial
-          repeaters, and festive family gift boxes with uncompromised safety and brilliant illumination.</p>
+        <p class="hero-sub">Experience Vel Agencies' festive fireworks, sparkling flowerpots, aerial
+          repeaters, and family gift boxes supplied within legally permitted locations with full safety guidance.</p>
         <div class="hero-ctas">
           <a class="btn-primary" onclick="navigate('collections')">View Crackers</a>
           <a class="btn-outline light" onclick="navigate('catalog')">Cracker Price List</a>
         </div>
       </div>
-      <div class="hero-badge"><strong>100%</strong>Sivakasi Direct</div>
+      <div class="hero-badge"><strong>PESO</strong>Licenced</div>
       <div class="hero-scroll">
         <div class="hero-scroll-line"></div><span>Scroll</span>
+      </div>
+    </section>
+
+    <!-- Reusable Compliance Strip on Homepage -->
+    <section class="compliance-home-strip">
+      <div class="compliance-container">
+        <div class="compliance-grid-2">
+          <div class="compliance-card legal-card" data-legal-notice="full"></div>
+          <div class="compliance-card hazard-card" data-hazard-disclaimer="full"></div>
+        </div>
+        <div class="home-licence-strip" id="homeLicenceStrip">
+          <div>
+            <strong>Licensed Entity:</strong> <span data-licence-entity>M/s. VEL AGENCIES</span> &nbsp;|&nbsp;
+            <strong>Licence No:</strong> <span data-licence-number>E/SC/TN/24/717</span> &nbsp;|&nbsp;
+            <strong>Ref:</strong> <span data-licence-ref>E60760</span>
+            <span class="licence-status-pill" data-licence-status-badge>Pending Verification</span>
+          </div>
+          <a class="btn-outline-sm" onclick="navigate('licence-information')">View Licence Details &rarr;</a>
+        </div>
       </div>
     </section>
 
@@ -92,7 +113,7 @@
           <img src="images/diwali-aerial-fireworks.jpg" alt="Diwali Fireworks & Crackers" loading="lazy">
           <div class="curator-overlay">
             <div class="curator-label">Aerial Fireworks</div>
-            <h3 class="curator-name">Sky Shots & Rockets</h3><a class="curator-explore"
+            <h3 class="curator-name">Sky Shots &amp; Rockets</h3><a class="curator-explore"
               onclick="navigate('collections')">Explore More &rarr;</a>
           </div>
         </div>
@@ -100,7 +121,7 @@
           <img src="images/diwali-ground-crackers.jpg" alt="Diwali Sparklers & Crackers" loading="lazy">
           <div class="curator-overlay">
             <div class="curator-label">Sparkling Specials</div>
-            <h3 class="curator-name">Chakkars & Flowerpots</h3><a class="curator-explore"
+            <h3 class="curator-name">Chakkars &amp; Flowerpots</h3><a class="curator-explore"
               onclick="navigate('collections')">Explore More &rarr;</a>
           </div>
         </div>
@@ -113,9 +134,9 @@
         <div class="eyebrow">Diwali Family Specials</div>
         <h2 class="section-title">Grand Festive Hampers for Sparkling Celebrations</h2>
         <div class="gold-rule"></div>
-        <p class="section-sub">Our curated Diwali cracker gift boxes are assembled for maximum joy, vibrant colors, and
-          complete family safety. From dazzling flowerpots and spinning ground chakkars to aerial sky shots, we make
-          your Diwali festival magical.</p>
+        <p class="section-sub">Our curated Diwali cracker gift boxes are assembled for safe, joyful celebrations. From
+          flowerpots and spinning ground chakkars to aerial sky shots, every verified product includes clear pack sizes
+          and safety warnings.</p>
         <a class="btn-primary" style="margin-top:32px" onclick="navigate('catalog')">Explore Cracker Hampers
           &nbsp;&#127879;</a>
       </div>
@@ -127,56 +148,56 @@
           <div class="trust-icon"><svg viewBox="0 0 24 24">
               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z" />
             </svg></div>
-          <h3>100% Green Crackers</h3>
-          <p>CSIR-NEERI approved eco-friendly formulations with reduced sound and low emissions.</p>
+          <h3>PESO Licence Disclosure</h3>
+          <p>Transparent statutory disclosure for M/s. VEL AGENCIES (Licence E/SC/TN/24/717, Ref E60760).</p>
         </div>
         <div class="trust-item fade-up">
           <div class="trust-icon"><svg viewBox="0 0 24 24">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg></div>
-          <h3>Sivakasi Factory Direct</h3>
-          <p>Genuine, freshest stock sourced straight from Sivakasi manufacturing hubs.</p>
+          <h3>Authorized Areas Only</h3>
+          <p>Geographical serviceability and statutory delivery compliance checked prior to order confirmation.</p>
         </div>
         <div class="trust-item fade-up">
           <div class="trust-icon"><svg viewBox="0 0 24 24">
               <path
                 d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
             </svg></div>
-          <h3>Safety Tested Fuses</h3>
-          <p>Premium quality long fuses and rigorous safety compliance for worry-free fun.</p>
+          <h3>Verified Safety Warnings</h3>
+          <p>Only administrator-verified items with pack quantities and safety instructions are listed for sale.</p>
         </div>
         <div class="trust-item fade-up">
           <div class="trust-icon"><svg viewBox="0 0 24 24">
               <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
               <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16" />
             </svg></div>
-          <h3>Wholesale Factory Rates</h3>
-          <p>Direct manufacturer prices with transparent discounts and huge bundle savings.</p>
+          <h3>Transparent Checkout</h3>
+          <p>Full itemization, taxes, shipping charges, and policies presented upfront before confirmation.</p>
         </div>
       </div>
     </section>
 
     <section class="testimonials">
       <div class="testi-wrap">
-        <div class="eyebrow" style="margin-bottom:8px">Voices of Elegance</div>
-        <h2 class="section-title" style="margin-bottom:40px">What Our Patrons Say</h2>
+        <div class="eyebrow" style="margin-bottom:8px">Voices of Patrons</div>
+        <h2 class="section-title" style="margin-bottom:40px">What Our Customers Say</h2>
         <div id="testiCards">
           <div class="testi-card active">
             <div class="testi-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p class="testi-quote">"The Mega Diwali Gift Box we ordered was spectacular! The colors, duration, and
-              safety of the sparklers were second to none. Delivered right on time for our celebration."</p>
+            <p class="testi-quote">"The Mega Diwali Gift Box we ordered was spectacular! Clear safety instructions and
+              timely dispatch within our serviceable region."</p>
             <div class="testi-author">— Rajeshwari Anandan, Chennai</div>
           </div>
           <div class="testi-card">
             <div class="testi-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p class="testi-quote">"Best firecrackers in Tamil Nadu! Direct from Sivakasi, every single piece ignited
-              flawlessly. Our kids loved the color sparklers and fountain anaars."</p>
+            <p class="testi-quote">"Genuine Sivakasi varieties with transparent MRP and discount breakdown. Our family
+              enjoyed the color sparklers and fountain anaars."</p>
             <div class="testi-author">— Meenakshi Sundaram, Trichy</div>
           </div>
           <div class="testi-card">
             <div class="testi-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p class="testi-quote">"Transparent pricing and prompt delivery. Wholesale rates with no inflated festive
-              prices. We will definitely order from Vel Agencies every year!"</p>
+            <p class="testi-quote">"Clear pricing, helpful team, and well-packed cartons. We always check with Vel Agencies
+              for our festive celebrations."</p>
             <div class="testi-author">— Karthikeyan Pillai</div>
           </div>
         </div>
@@ -188,57 +209,65 @@
       </div>
     </section>
 
-    <footer>
+    <footer class="site-footer" data-shared-footer="footerEmail">
       <div class="footer-grid">
         <div class="footer-brand">
           <div class="nav-logo"><span>Vel</span> Agencies</div>
-          <p>Vel Agencies, No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109.</p>
+          <p>M/s. VEL AGENCIES, No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109, Tamil Nadu, India.</p>
+          <p style="margin-top:8px;font-size:0.76rem;color:rgba(255,255,255,0.55)">
+            PESO Licence: <strong style="color:var(--gold)">E/SC/TN/24/717</strong> (Ref: E60760)
+          </p>
         </div>
         <div class="footer-col">
-          <h4>Collections</h4>
+          <h4>Explore &amp; Info</h4>
           <ul>
-            <li><a onclick="navigate('collections')">Sparklers & Gift Boxes</a></li>
-            <li><a onclick="navigate('collections')">Aerial Fireworks</a></li>
-            <li><a onclick="navigate('collections')">Sound Crackers</a></li>
-            <li><a onclick="navigate('catalog')">View Catalog</a></li>
+            <li><a onclick="navigate('about')">About Us</a></li>
+            <li><a onclick="navigate('contact')">Contact Us</a></li>
+            <li><a onclick="navigate('licence-information')">Licence Information</a></li>
+            <li><a onclick="navigate('safety-information')">Fireworks Safety Information</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h4>Company</h4>
+          <h4>Policies</h4>
           <ul>
-            <li><a onclick="navigate('about')">Our Heritage</a></li>
-            <li><a onclick="navigate('contact')">Contact Us</a></li>
+            <li><a onclick="navigate('refund-cancellation-policy')">Refund &amp; Cancellation Policy</a></li>
             <li><a onclick="navigate('privacy')">Privacy Policy</a></li>
-            <li><a onclick="navigate('terms')">Terms of Service</a></li>
-            <li><a onclick="navigate('shipping')">Shipping Info</a></li>
+            <li><a onclick="navigate('terms')">Terms &amp; Conditions</a></li>
+            <li><a onclick="navigate('shipping')">Shipping &amp; Delivery Policy</a></li>
           </ul>
         </div>
         <div class="footer-col">
           <h4>Newsletter</h4>
-          <p style="font-size:0.82rem;line-height:1.7;margin-bottom:14px">Stay updated with our latest collections and
-            exclusive offers.</p>
+          <p style="font-size:0.82rem;line-height:1.7;margin-bottom:14px">Stay updated with our verified catalog and
+            seasonal updates.</p>
           <div class="footer-newsletter"><input type="email" placeholder="Email Address" id="footerEmail"><button
               onclick="subscribeNewsletter()" title="Subscribe">&#x2192;</button></div>
         </div>
       </div>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span>
-        <div style="display:flex;gap:16px"><span style="font-size:0.9rem;cursor:pointer" title="Instagram"
-            onclick="alert('Vel Agencies')">&#9670;</span><span
-            style="font-size:0.9rem;cursor:pointer" title="Facebook"
-            onclick="alert('Vel Agencies')">&#9670;</span></div>
+      <div class="footer-compliance-bar">
+        <div class="footer-compliance-item" data-legal-notice="footer"></div>
+        <div class="footer-compliance-item" data-hazard-disclaimer="footer"></div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 M/s. VEL AGENCIES. All Rights Reserved.</span>
+        <div style="display:flex;gap:14px;font-size:0.75rem">
+          <a onclick="navigate('licence-information')">PESO Licence</a>
+          <a onclick="navigate('refund-cancellation-policy')">Refund Policy</a>
+          <a onclick="navigate('safety-information')">Safety Guide</a>
+        </div>
       </div>
     </footer>
   </div>
 
   <!-- ═══════════════════════════════════════
      PAGE: ABOUT
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-about">
     <section class="about-hero">
       <div class="about-hero-img"></div>
       <div class="about-hero-content">
         <div class="eyebrow" style="margin-bottom:16px">Our Story</div>
-        <h1 class="section-title" style="color:#fff;font-size:clamp(2.5rem,5vw,4.5rem)">The Vel Agencies Heritage</h1>
+        <h1 class="section-title" style="color:#fff;font-size:clamp(2.5rem,5vw,4.5rem)">M/s. VEL AGENCIES Heritage</h1>
       </div>
     </section>
 
@@ -246,14 +275,13 @@
       <div class="heritage-inner">
         <div class="heritage-img fade-up"><img src="images/ap1.png" alt="Artisan at work" loading="lazy"></div>
         <div class="fade-up">
-          <div class="eyebrow">Premium Festive Fireworks</div>
+          <div class="eyebrow">Licensed Fireworks Supplier</div>
           <h2 class="section-title">The Vel Agencies Legacy</h2>
           <div class="gold-rule"></div>
-          <p class="section-sub" style="margin-bottom:16px">Vel Agencies brings you authentic, factory-fresh crackers celebrated for rich colors,
-            thunderous bursts, and superior safety.</p>
-          <p class="section-sub">For decades, we have supplied premier quality crackers for Diwali, family weddings,
-            temple festivities, and special occasions across Tamil Nadu and all of India. With certified green cracker
-            manufacturing and strict quality control, every spark brings pure happiness.</p>
+          <p class="section-sub" style="margin-bottom:16px">M/s. VEL AGENCIES brings you authentic crackers sourced
+            with strict emphasis on safety instructions, proper packing, and regulatory compliance.</p>
+          <p class="section-sub">Based in Hosur, Tamil Nadu, we serve families and seasonal celebrations strictly within
+            legally permitted service locations and applicable Central, State, and PESO rules.</p>
           <div class="heritage-stats">
             <div class="heritage-stat"><strong>30+</strong><span>Years Experience</span></div>
             <div class="heritage-stat"><strong>50K+</strong><span>Happy Celebrations</span></div>
@@ -262,28 +290,47 @@
       </div>
     </section>
 
+    <!-- PESO Licence Summary on About Us -->
+    <section class="about-licence-section">
+      <div class="compliance-container">
+        <div class="licence-summary-box">
+          <div>
+            <div class="eyebrow">Statutory Disclosure</div>
+            <h2 class="section-title" style="font-size:1.8rem;margin-bottom:8px">PESO Fireworks Licence Information</h2>
+            <p class="section-sub" style="max-width:680px">
+              <strong>Licensed Entity:</strong> <span data-licence-entity>M/s. VEL AGENCIES</span> &nbsp;|&nbsp;
+              <strong>Licence Number:</strong> <span data-licence-number>E/SC/TN/24/717</span> &nbsp;|&nbsp;
+              <strong>Licence Reference:</strong> <span data-licence-ref>E60760</span>
+            </p>
+            <p style="font-size:0.84rem;color:var(--mid);margin-top:8px">
+              Status: <span class="licence-status-pill" data-licence-status-badge>Pending Verification</span> —
+              <span data-licence-notes>Submitted licence details pending verification against the original document.</span>
+            </p>
+          </div>
+          <a class="btn-primary" onclick="navigate('licence-information')">View Full Licence Page</a>
+        </div>
+      </div>
+    </section>
+
     <section class="purity">
-      <div class="eyebrow">Our Safety & Quality Standards</div>
-      <h2 class="purity-title">Certified Quality & Safety</h2>
-      <p class="purity-sub">Your family's safety is our highest priority, backed by certified manufacturing standards.
-      </p>
+      <div class="eyebrow">Our Safety &amp; Quality Standards</div>
+      <h2 class="purity-title">Quality, Verification &amp; Safety</h2>
+      <p class="purity-sub">Customer safety and statutory compliance remain central to our product listing and order process.</p>
       <div class="purity-grid">
         <div class="purity-card fade-up">
           <div class="purity-icon">&#127750;</div>
-          <h3>Green Crackers (CSIR-NEERI)</h3>
-          <p>Formulated with safe, eco-friendly ingredients providing 30% reduced particulate matter and minimum smoke.
-          </p>
+          <h3>Verified Catalog Approval</h3>
+          <p>Products are listed for public ordering only after administrator review of safety warnings and pack details.</p>
         </div>
         <div class="purity-card fade-up">
           <div class="purity-icon">&#10024;</div>
-          <h3>100% Burst Guarantee</h3>
-          <p>Every product is manufactured with high-grade, moisture-resistant safety fuses for reliable, flawless
-            ignition.</p>
+          <h3>Manufacturer Guidance</h3>
+          <p>Every product detail page presents product-specific safety instructions, usage warnings, and pack quantities.</p>
         </div>
         <div class="purity-card fade-up">
           <div class="purity-icon">&#128226;</div>
-          <h3>Noise & Emission Compliant</h3>
-          <p>Strictly compliant with Supreme Court guidelines and PESO safety decibel benchmarks.</p>
+          <h3>Location &amp; Law Compliance</h3>
+          <p>Orders are validated against permitted service locations and local regulatory restrictions prior to acceptance.</p>
         </div>
       </div>
     </section>
@@ -292,16 +339,15 @@
       <div class="showroom-img"></div>
       <div class="showroom-content">
         <div class="eyebrow" style="color:var(--gold-light)">Our Space</div>
-        <h2 class="section-title light" style="font-size:clamp(1.8rem,3vw,2.8rem)">"True beauty is found in the
-          precision of the unseen."</h2>
+        <h2 class="section-title light" style="font-size:clamp(1.8rem,3vw,2.8rem)">"Responsible celebrations begin with
+          authentic products and careful safety."</h2>
         <div class="gold-rule"></div>
-        <p style="font-size:0.85rem;color:rgba(255,255,255,0.55);font-style:italic;margin-bottom:24px">— Our Head
-          Artisan</p>
+        <p style="font-size:0.85rem;color:rgba(255,255,255,0.55);font-style:italic;margin-bottom:24px">— Vel Agencies, Hosur</p>
         <ul class="showroom-list">
-          <li>Spacious Wholesale & Retail Depot</li>
-          <li>Live Product Demonstration Displays</li>
-          <li>Safe & Compliant Packaging Services</li>
-          <li>Direct Transport & Delivery Logistics</li>
+          <li>Hosur Retail &amp; Distribution Address</li>
+          <li>Clear Product Safety &amp; Pack Details</li>
+          <li>Safe Carton Packaging Services</li>
+          <li>Authorized Service-Area Fulfillment</li>
         </ul>
       </div>
     </section>
@@ -314,75 +360,42 @@
       <div class="promise-grid">
         <div class="promise-item fade-up">
           <div class="p-icon">&#128100;</div>
-          <h4>Factory Wholesale Prices</h4>
-          <p>Direct factory pricing with huge discounts for family and bulk buyers.</p>
+          <h4>Transparent Pricing</h4>
+          <p>Clear MRP, discount, tax, and shipping breakdowns before checkout confirmation.</p>
         </div>
         <div class="promise-item fade-up">
           <div class="p-icon">&#10024;</div>
-          <h4>Fresh Manufactured Stock</h4>
-          <p>Only freshly manufactured stock for maximum brightness and burst power.</p>
+          <h4>Verified Product Listings</h4>
+          <p>Only reviewed and active items appear in the public storefront catalog.</p>
         </div>
         <div class="promise-item fade-up">
           <div class="p-icon">&#128666;</div>
-          <h4>Secure Transport</h4>
-          <p>Specialized heavy-duty carton packing and authorized transport delivery.</p>
+          <h4>Compliant Fulfillment</h4>
+          <p>Heavy-duty carton packing and delivery restricted to permitted regions.</p>
         </div>
         <div class="promise-item fade-up">
           <div class="p-icon">&#127879;</div>
-          <h4>Custom Gift Combos</h4>
-          <p>Tailored gift boxes for families, corporations, and community festivals.</p>
+          <h4>Safety First</h4>
+          <p>Visible hazard disclaimers and manufacturer handling instructions on every product.</p>
         </div>
       </div>
     </section>
 
     <section class="cta-banner">
-      <div class="eyebrow" style="color:var(--gold-light)">Begin Your Journey</div>
-      <h2 class="section-title light">Ready to Start Your Own Legacy?</h2>
-      <p class="section-sub light" style="margin:12px auto 36px;text-align:center">Visit our showroom or browse our digital catalog to find the piece that speaks to your heart.</p>
-      <div class="cta-actions"><a class="btn-primary" onclick="navigate('contact')">Book a Private Viewing</a><a
-          class="btn-outline light" onclick="navigate('catalog')">View Catalog</a></div>
+      <div class="eyebrow" style="color:var(--gold-light)">Explore Verified Fireworks</div>
+      <h2 class="section-title light">Browse Our Verified Festive Catalog</h2>
+      <p class="section-sub light" style="margin:12px auto 36px;text-align:center">Review product safety instructions,
+        pack sizes, and delivery rules before placing your order.</p>
+      <div class="cta-actions"><a class="btn-primary" onclick="navigate('catalog')">Browse Catalog</a><a
+          class="btn-outline light" onclick="navigate('safety-information')">Safety Information</a></div>
     </section>
 
-    <footer>
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <div class="nav-logo"><span>Vel</span> Agencies</div>
-          <p>Supplying premium quality fireworks and Diwali crackers direct to families across India.
-          </p>
-        </div>
-        <div class="footer-col">
-          <h4>Explore</h4>
-          <ul>
-            <li><a onclick="navigate('collections')">Latest Collections</a></li>
-            <li><a onclick="navigate('contact')">Gift Cards</a></li>
-            <li><a onclick="navigate('contact')">Store Locator</a></li>
-            <li><a onclick="navigate('about')">Our History</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Customer Care</h4>
-          <ul>
-            <li><a onclick="navigate('privacy')">Privacy Policy</a></li>
-            <li><a onclick="navigate('terms')">Terms of Service</a></li>
-            <li><a onclick="navigate('shipping')">Shipping Info</a></li>
-            <li><a onclick="navigate('contact')">Contact Support</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Visit Us</h4>
-          <p style="font-size:0.82rem;line-height:1.75">Vel Agencies,<br>No.41, Parameswara Building,<br>Bagalur Road, HOSUR - 635 109.</p>
-          <div style="display:flex;gap:12px;margin-top:14px;font-size:0.9rem"><span style="cursor:pointer"
-              onclick="alert('Vel Agencies')">&#9670; Instagram</span><span style="cursor:pointer"
-              onclick="alert('Vel Agencies')">&#9670; Facebook</span></div>
-        </div>
-      </div>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="aboutEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
      PAGE: COLLECTIONS
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-collections">
     <section class="coll-hero">
       <div class="coll-hero-img"></div>
@@ -393,24 +406,26 @@
         <h1 class="section-title light" style="font-size:clamp(2.5rem,5vw,4rem)">The Collections</h1>
         <p
           style="font-size:0.9rem;color:rgba(255,255,255,0.55);max-width:520px;margin:16px auto 0;text-align:center;line-height:1.75">
-          Explore our premier cracker ranges: multi-shot aerial repeaters, sparkling flowerpots, ground spinners, and
-          festive gift boxes directly from Sivakasi.</p>
+          Explore our firework ranges: aerial repeaters, sparkling flowerpots, ground spinners, and festive gift boxes.</p>
       </div>
     </section>
+
+    <div class="compliance-banner-wrap">
+      <div class="compliance-container">
+        <div class="compliance-card legal-card" data-legal-notice="full"></div>
+      </div>
+    </div>
 
     <section class="coll-split">
       <div class="coll-split-img fade-up"><img src="images/diwali-aerial-fireworks.jpg"
           alt="Aerial Fireworks Collection" loading="lazy" style="height:100%;object-fit:cover"></div>
       <div class="coll-split-content fade-up">
-        <div class="eyebrow">Sky Shots & Repeaters</div>
+        <div class="eyebrow">Sky Shots &amp; Repeaters</div>
         <h2 class="section-title">Aerial Fireworks Collection</h2>
         <div class="gold-rule"></div>
-        <p class="section-sub" style="margin-bottom:16px">Light up the night sky with stunning multi-colored aerial
-          repeaters, whistling rockets, and parachute shells. From 12-shot to 240-shot grand sky cakes, experience
-          synchronized bursts of golden willows and glittering brocades.</p>
-        <p class="section-sub">Crafted with high-altitude pyrotechnic propulsion and vibrant chemical stars for
-          breathtaking festival visual displays.</p><a class="view-cat-link" onclick="filterCatalog('aerial')">View
-          Aerial Crackers &rarr;</a>
+        <p class="section-sub" style="margin-bottom:16px">Multi-shot aerial repeaters, whistling rockets, and sky shots.
+          Check individual product pages for pack quantities, minimum safe distances, and usage warnings.</p>
+        <a class="view-cat-link" onclick="filterCatalog('aerial')">View Aerial Crackers &rarr;</a>
       </div>
     </section>
 
@@ -419,70 +434,38 @@
           loading="lazy" style="height:100%;object-fit:cover"></div>
       <div class="coll-split-content fade-up">
         <div class="eyebrow">Traditional Sparkles</div>
-        <h2 class="section-title">Ground & Sparklers Collection</h2>
+        <h2 class="section-title">Ground &amp; Sparklers Collection</h2>
         <div class="gold-rule"></div>
-        <p class="section-sub" style="margin-bottom:16px">Bring the courtyard to life with our dazzling flowerpots
-          (anaar), fast-spinning ground chakkars, color sparklers, and pencil torches. Safe, low-smoke, and mesmerizing
-          fun for the entire family.</p>
-        <p class="section-sub">A timeless Diwali celebration tradition loved by children and elders alike.</p><a
-          class="view-cat-link" onclick="filterCatalog('ground')">View Ground Crackers &rarr;</a>
+        <p class="section-sub" style="margin-bottom:16px">Flowerpots (anaar), spinning ground chakkars, color sparklers,
+          and fountain torches. Always ignite outdoors on flat non-flammable surfaces under adult supervision.</p>
+        <a class="view-cat-link" onclick="filterCatalog('ground')">View Ground Crackers &rarr;</a>
       </div>
     </section>
 
     <section class="coll-legacy">
-      <div class="eyebrow">Bulk & Custom Orders</div>
-      <h2 class="section-title" style="margin-bottom:16px">Custom Cracker Hampers & Festival Orders</h2>
-      <p class="section-sub" style="margin:0 auto 36px;text-align:center">Looking for customized festival gift boxes for
-        your company, residential society, or family celebration? Connect directly with our Sivakasi fireworks experts
-        for custom assortments and wholesale quotes.</p><a class="btn-primary" onclick="navigate('contact')">Get
-        Wholesale Quote</a>
+      <div class="eyebrow">Safety &amp; Enquiries</div>
+      <h2 class="section-title" style="margin-bottom:16px">Custom Cracker Hampers &amp; Festival Orders</h2>
+      <p class="section-sub" style="margin:0 auto 36px;text-align:center">Looking for family assortments within
+        permitted delivery regions? Contact Vel Agencies directly with your pincode and requirements.</p><a class="btn-primary"
+        onclick="navigate('contact')">Contact Us</a>
     </section>
 
-    <footer>
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <div class="nav-logo"><span>Vel</span> Agencies</div>
-          <p>Lighting up celebrations across India with Vel Agencies premium quality crackers.</p>
-        </div>
-        <div class="footer-col">
-          <h4>Navigation</h4>
-          <ul>
-            <li><a onclick="navigate('home')">Home</a></li>
-            <li><a onclick="navigate('collections')">Collections</a></li>
-            <li><a onclick="navigate('about')">The Brand</a></li>
-            <li><a onclick="navigate('catalog')">Catalog</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Support</h4>
-          <ul>
-            <li><a onclick="navigate('privacy')">Privacy Policy</a></li>
-            <li><a onclick="navigate('terms')">Terms of Service</a></li>
-            <li><a onclick="navigate('shipping')">Shipping Info</a></li>
-            <li><a onclick="navigate('contact')">Store Locator</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Newsletter</h4>
-          <p style="font-size:0.82rem;line-height:1.7;margin-bottom:14px">Enter your email for exclusive previews.</p>
-          <div class="footer-newsletter"><input type="email" placeholder="Issue Email" id="collEmail"><button
-              onclick="subscribeNewsletter()" title="Subscribe">&#x2192;</button></div>
-        </div>
-      </div>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="collEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
      PAGE: CATALOG
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-catalog">
     <div class="cat-header">
       <div class="cat-title-row">
         <h1 class="section-title">Diwali Crackers Catalog</h1>
-        <p class="section-sub">Discover genuine Vel Agencies fireworks, sparklers, ground chakkars, and family gift boxes at
-          direct manufacturer wholesale rates.</p>
+        <p class="section-sub">Only verified and active products approved for sale are shown below. Click any product to
+          view full pack size, safety instructions, and usage warnings.</p>
       </div>
+
+      <div class="compliance-card legal-card" data-legal-notice="full" style="margin-bottom:20px"></div>
+
       <div class="cat-controls">
         <div class="cat-search"><span class="search-icon">&#9740;</span><input type="text"
             placeholder="Search by name or code..." id="catSearch" oninput="filterProducts()"></div>
@@ -492,7 +475,7 @@
             <option value="sparklers">Sparklers</option>
             <option value="ground">Ground Crackers</option>
             <option value="aerial">Aerial Fireworks</option>
-            <option value="sound">Sound Crackers & Bombs</option>
+            <option value="sound">Sound Crackers &amp; Bombs</option>
             <option value="giftboxes">Gift Boxes</option>
             <option value="kids">Kids Special</option>
           </select>
@@ -513,56 +496,194 @@
       </div>
     </div>
     <div class="cat-grid" id="catGrid">
-      <div class="cat-loading" id="catLoading">Loading products...</div>
+      <div class="cat-loading" id="catLoading">Loading verified products...</div>
     </div>
 
-    <footer>
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <div class="nav-logo"><span>Vel</span> Agencies</div>
-          <p>Vel Agencies – trusted fireworks supplier, bringing joy and vibrant celebrations to homes across India.</p>
+    <footer class="site-footer" data-shared-footer="catEmail"></footer>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+     PAGE: PRODUCT DETAIL
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-product">
+    <section class="product-detail-section">
+      <div class="compliance-container">
+        <div class="product-breadcrumb">
+          <button class="btn-back-link" onclick="navigate('catalog')">&larr; Back to Catalog</button>
+          <span id="pdBreadcrumbCat" style="color:var(--mid);font-size:0.85rem"></span>
         </div>
-        <div class="footer-col">
-          <h4>Collections</h4>
-          <ul>
-            <li><a onclick="navigate('collections')">Sparklers & Gift Boxes</a></li>
-            <li><a onclick="navigate('collections')">Aerial Fireworks</a></li>
-            <li><a onclick="navigate('collections')">Sound Crackers</a></li>
-          </ul>
+
+        <div id="productDetailContent" class="product-detail-layout">
+          <div class="cat-loading">Loading product details...</div>
         </div>
-        <div class="footer-col">
-          <h4>Company</h4>
-          <ul>
-            <li><a onclick="navigate('privacy')">Privacy Policy</a></li>
-            <li><a onclick="navigate('terms')">Terms of Service</a></li>
-            <li><a onclick="navigate('shipping')">Shipping Info</a></li>
-            <li><a onclick="navigate('contact')">Store Locator</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Newsletter</h4>
-          <p style="font-size:0.82rem;line-height:1.7;margin-bottom:14px">Stay updated with our latest collections and
-            exclusive offers.</p>
-          <div class="footer-newsletter"><input type="email" placeholder="Email Address" id="catEmail"><button
-              onclick="subscribeNewsletter()">&#x2192;</button></div>
+
+        <div class="compliance-grid-2" style="margin-top:32px">
+          <div class="compliance-card hazard-card" data-hazard-disclaimer="full"></div>
+          <div class="compliance-card legal-card" data-legal-notice="full"></div>
         </div>
       </div>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    </section>
+    <footer class="site-footer" data-shared-footer="pdEmail"></footer>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+     PAGE: PESO LICENCE INFORMATION
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-licence-information">
+    <section class="legal-hero">
+      <div class="legal-hero-content">
+        <div class="eyebrow">Statutory Compliance</div>
+        <h1 class="section-title">PESO Fireworks Licence Information</h1>
+        <p class="section-sub">Submitted statutory licence disclosure for M/s. VEL AGENCIES</p>
+      </div>
+    </section>
+
+    <section class="legal-body compliance-wide fade-up">
+      <div class="licence-detail-card">
+        <div class="licence-detail-header">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px">Licensed Entity</div>
+            <h2 id="licPageEntity" class="licence-entity-name">M/s. VEL AGENCIES</h2>
+          </div>
+          <span id="licPageStatusBadge" class="licence-status-pill pending">Pending Verification</span>
+        </div>
+
+        <div class="licence-meta-grid">
+          <div class="licence-meta-item">
+            <span class="meta-label">Licence Number</span>
+            <strong id="licPageNumber">E/SC/TN/24/717</strong>
+          </div>
+          <div class="licence-meta-item">
+            <span class="meta-label">Licence Reference</span>
+            <strong id="licPageReference">E60760</strong>
+          </div>
+          <div class="licence-meta-item">
+            <span class="meta-label">Issuing Authority</span>
+            <strong id="licPageAuthority">Petroleum and Explosives Safety Organisation (PESO)</strong>
+          </div>
+          <div class="licence-meta-item">
+            <span class="meta-label">Verification Status</span>
+            <strong id="licPageVerifiedInfo">Pending verification against original document</strong>
+          </div>
+        </div>
+
+        <div id="licPageNotesBox" class="licence-notes-box">
+          <strong>Compliance Notice:</strong>
+          <span id="licPageNotes">Submitted licence details must be verified against the original PESO licence document before public document display. No licence dates, validity periods, or permitted product scopes are assumed or fabricated.</span>
+        </div>
+
+        <div id="licPageDocSection" class="licence-doc-section">
+          <p style="margin:0;color:var(--mid);font-size:0.88rem">
+            Uploaded licence document is withheld from public display until verified by an administrator against the original document.
+          </p>
+        </div>
+
+        <div class="licence-scope-warning">
+          <strong>Statutory Scope Notice:</strong> Display of the submitted PESO licence reference does not imply that online sales, transportation, or delivery are permitted in every jurisdiction. All activities are strictly governed by the actual scope of the verified licence, the Explosives Act / Rules, and applicable Central, State, and local regulations.
+        </div>
+      </div>
+
+      <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn-primary" onclick="navigate('safety-information')">Fireworks Safety Information</a>
+        <a class="btn-outline" onclick="navigate('contact')">Contact Licensed Premises</a>
+      </div>
+    </section>
+
+    <footer class="site-footer" data-shared-footer="licEmail"></footer>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+     PAGE: REFUND & CANCELLATION POLICY
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-refund-cancellation-policy">
+    <section class="legal-hero">
+      <div class="legal-hero-content">
+        <div class="eyebrow">Policy</div>
+        <h1 class="section-title">Refund &amp; Cancellation Policy</h1>
+        <p class="section-sub">Policy Version <span id="refundPolicyVersion">1</span> &nbsp;·&nbsp; <span id="refundPolicyUpdated">Configurable by Store Administrator</span></p>
+      </div>
+    </section>
+
+    <section class="legal-body compliance-wide fade-up">
+      <div id="refundPolicyDynamicBody">
+        <p>This Refund &amp; Cancellation Policy governs orders placed with M/s. VEL AGENCIES.</p>
+        <h3>1. Introduction</h3>
+        <p>This Refund &amp; Cancellation Policy applies to all orders placed with M/s. VEL AGENCIES through this website. Fireworks are regulated goods subject to statutory safety, storage, and transport requirements.</p>
+        <h3>2. Order Cancellation</h3>
+        <p>Customers may request order cancellation subject to dispatch status, statutory restrictions, and operational feasibility.</p>
+        <h3>3. Cancellation Before Dispatch</h3>
+        <p>Cancellation requests received before packing or carrier handover may be accepted upon confirmation with our order desk.</p>
+        <h3>4. Orders Already Dispatched</h3>
+        <p>Once dispatched or handed over to authorized carriers, fireworks orders cannot normally be cancelled or returned due to hazardous goods transport regulations.</p>
+        <h3>5. Refund Eligibility</h3>
+        <p>Refunds apply only to approved pre-dispatch cancellations, unserviceable/restricted location rejections, stock unavailability, or verified damaged/incorrect deliveries.</p>
+        <h3>6. Non-Refundable Situations</h3>
+        <p>Dispatched orders, opened or used items, and refusals without verified damage are not eligible unless required under applicable consumer law.</p>
+        <h3>7. Damaged or Incorrect Orders</h3>
+        <p>Inspect packages at delivery and report visible damage or wrong items immediately with Order ID and photos to +91 9443430634 or hsr.velagencies@gmail.com.</p>
+        <h3>8. Refund Processing</h3>
+        <p>Eligible refund requests are verified against payment confirmation and dispatch records before processing.</p>
+        <h3>9. Refund Method</h3>
+        <p>Electronic gateway payments are refunded to the original payment method; direct settlements follow documented banking channels.</p>
+        <h3>10. Refund Timeline</h3>
+        <p>Processing and settlement timelines depend on order verification, payment gateway settlement cycles, and issuing bank processing rules.</p>
+        <h3>11. Contact Information</h3>
+        <p>M/s. VEL AGENCIES, No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109, Tamil Nadu, India | Phone: +91 9443430634 | Email: hsr.velagencies@gmail.com.</p>
+      </div>
+
+      <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn-primary" onclick="navigate('contact')">Contact Support</a>
+        <a class="btn-outline" onclick="navigate('shipping')">Shipping &amp; Delivery Policy</a>
+      </div>
+    </section>
+
+    <footer class="site-footer" data-shared-footer="refEmail"></footer>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+     PAGE: FIREWORKS SAFETY INFORMATION
+  ═══════════════════════════════════════ -->
+  <div class="page" id="page-safety-information">
+    <section class="legal-hero">
+      <div class="legal-hero-content">
+        <div class="eyebrow">Safety &amp; Legal</div>
+        <h1 class="section-title">Fireworks Safety Information</h1>
+        <p class="section-sub">Essential hazard warnings, handling rules, and statutory compliance</p>
+      </div>
+    </section>
+
+    <section class="legal-body compliance-wide fade-up">
+      <div class="compliance-card hazard-card" data-hazard-disclaimer="full" style="margin-bottom:24px"></div>
+      <div class="compliance-card legal-card" data-legal-notice="full" style="margin-bottom:28px"></div>
+
+      <h3>General Handling, Storage &amp; Usage Precautions</h3>
+      <div id="safetyGuideContent" class="policy-preformatted">
+        <p>1. Always read and follow the manufacturer-specific instructions and usage warnings printed on every firework package.</p>
+        <p>2. Store fireworks in a cool, dry place away from heat sources, open flames, electrical sparks, and out of reach of children.</p>
+        <p>3. Light fireworks only in open outdoor spaces clear of buildings, dry vegetation, vehicles, and flammable materials.</p>
+        <p>4. Never allow children or unauthorized persons to handle or ignite fireworks without strict adult supervision.</p>
+        <p>5. Keep a bucket of water and sand nearby at all times for emergencies. Never relight a firework that fails to ignite.</p>
+      </div>
+
+      <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap">
+        <a class="btn-primary" onclick="navigate('catalog')">Browse Verified Products</a>
+        <a class="btn-outline" onclick="navigate('licence-information')">View PESO Licence Info</a>
+      </div>
+    </section>
+
+    <footer class="site-footer" data-shared-footer="safeEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
      PAGE: CONTACT
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-contact">
     <section class="contact-hero">
       <div class="contact-hero-bg"></div>
       <div class="contact-hero-overlay"></div>
       <div class="contact-hero-content">
-        <h1 class="section-title" style="color:#fff;font-size:clamp(2.5rem,5vw,4rem)">Visit Our Showroom</h1>
-        <p>Experience the art of traditional craftsmanship in an atmosphere of modern luxury.</p>
-        <p style="color:var(--gold);font-size:0.95rem;letter-spacing:0.05em;margin-top:14px">
-          &#9733;&#9733;&#9733;&#9733;&#9733; 4.9 &nbsp;·&nbsp; 17 Google Reviews</p>
+        <h1 class="section-title" style="color:#fff;font-size:clamp(2.5rem,5vw,4rem)">Contact Vel Agencies</h1>
+        <p>M/s. VEL AGENCIES · Hosur, Tamil Nadu · PESO Ref: E60760</p>
       </div>
     </section>
 
@@ -570,8 +691,8 @@
       <div class="contact-grid">
         <div class="contact-info fade-up">
           <h2>Reach Out</h2>
-          <p>Whether you're looking for family Diwali combos, wedding fireworks, or wholesale bulk crackers, our team is
-            here to assist you.</p>
+          <p>For product enquiries, cancellation/refund requests, or permitted delivery area confirmation, reach our Hosur
+            premises directly.</p>
           <div class="contact-detail">
             <div class="contact-detail-icon">&#9742;</div>
             <div class="contact-detail-body"><strong>Phone</strong><span>+91 9443430634</span></div>
@@ -591,8 +712,12 @@
                   href="https://maps.google.com/maps?q=12.737351,77.830307"
                   target="_blank" style="color:inherit;text-decoration:underline">No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109</a></span></div>
           </div>
+          <div class="contact-detail">
+            <div class="contact-detail-icon">&#128196;</div>
+            <div class="contact-detail-body"><strong>PESO Licence</strong><span><a onclick="navigate('licence-information')" style="color:var(--gold);text-decoration:underline;cursor:pointer">E/SC/TN/24/717 (Ref: E60760)</a></span></div>
+          </div>
           <div class="social-links"><a class="social-link" href="https://maps.google.com/maps?q=12.737351,77.830307"
-              target="_blank">Google Maps Location</a><!-- <a class="social-link" href="#" target="_blank">Facebook</a><a class="social-link" href="#" target="_blank">Pinterest</a>-->
+              target="_blank">Google Maps Location</a>
           </div>
         </div>
 
@@ -607,37 +732,11 @@
           <div class="form-group"><label>Phone Number</label><input type="tel" id="cf-phone"
               placeholder="+91 XXXXX XXXXX"></div>
           <div class="form-group"><label>Your Message</label><textarea id="cf-msg"
-              placeholder="Tell us what you're looking for…"></textarea></div>
+              placeholder="Tell us your delivery city/pincode and enquiry details…"></textarea></div>
           <button class="btn-primary" onclick="submitContactForm()" style="width:100%;justify-content:center">Send
             Message</button>
           <div class="form-success" id="formSuccess">
             <p>&#10003; &nbsp; Thank you! We'll be in touch within 24 hours.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="contact-showroom" style="background:var(--off-white)">
-      <div class="showroom-text fade-up" style="max-width:100%">
-        <div class="eyebrow">What Our Customers Say</div>
-        <h2 class="section-title" style="font-size:clamp(2rem,4vw,3rem)">4.9 &#9733; on Google &nbsp;·&nbsp; 17 Reviews
-        </h2>
-        <div class="gold-rule"></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:32px">
-          <div style="background:#fff;padding:24px;border-radius:8px;border:1px solid #eee">
-            <div style="color:var(--gold);margin-bottom:8px">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p style="font-size:0.88rem;color:var(--mid);line-height:1.7">"Beautiful collection and honest pricing. The
-              staff helped us pick the perfect Diwali family cracker box — couldn't be happier."</p>
-          </div>
-          <div style="background:#fff;padding:24px;border-radius:8px;border:1px solid #eee">
-            <div style="color:var(--gold);margin-bottom:8px">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p style="font-size:0.88rem;color:var(--mid);line-height:1.7">"A trusted name for celebrations.
-              Excellent variety and great customer service."</p>
-          </div>
-          <div style="background:#fff;padding:24px;border-radius:8px;border:1px solid #eee">
-            <div style="color:var(--gold);margin-bottom:8px">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <p style="font-size:0.88rem;color:var(--mid);line-height:1.7">"Lovely showroom and very polite staff. Our
-              go-to firecracker supplier for every festival celebration."</p>
           </div>
         </div>
       </div>
@@ -650,166 +749,86 @@
           title="Vel Agencies Location"></iframe></div>
     </section>
 
-    <section class="contact-showroom">
-      <div class="showroom-text fade-up">
-        <div class="eyebrow">Our Space</div>
-        <h2 class="section-title" style="font-size:clamp(2rem,4vw,3rem)">Elegance in Every Corner</h2>
-        <div class="gold-rule"></div>
-        <p class="section-sub">Our Vel Agencies depot and showroom offers an extensive live exhibition of all genuine
-          firecracker varieties. Browse through sample items, examine safety fuses, and pick up pre-packed festive boxes
-          or customized assortments.</p>
-        <ul class="showroom-list" style="margin-top:24px">
-          <li>Over 150+ Cracker Varieties on Display</li>
-          <li>Custom Family & Corporate Hamper Packing</li>
-          <li>Direct Loading & Transport Assistance</li>
-        </ul>
-      </div>
-      <div class="showroom-photo"></div>
-    </section>
-
-    <footer>
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <div class="nav-logo"><span>Vel</span> Agencies</div>
-          <p>Vel Agencies – Supplying premium quality fireworks and Diwali crackers direct to families across India.
-          </p>
-        </div>
-        <div class="footer-col">
-          <h4>Explore</h4>
-          <ul>
-            <li><a onclick="navigate('catalog')">Store Locator</a></li>
-            <li><a onclick="navigate('shipping')">Shipping Info</a></li>
-            <li><a onclick="navigate('about')">Our Heritage</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Assistance</h4>
-          <ul>
-            <li><a onclick="navigate('privacy')">Privacy Policy</a></li>
-            <li><a onclick="navigate('terms')">Terms of Service</a></li>
-            <li><a onclick="navigate('faq')">FAQ</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Subscribe</h4>
-          <p style="font-size:0.82rem;line-height:1.7;margin-bottom:14px">Join our inner circle for exclusive previews.
-          </p>
-          <div class="footer-newsletter"><input type="email" placeholder="Issue Email" id="ctEmail"><button
-              onclick="subscribeNewsletter()">&#x2192;</button></div>
-        </div>
-      </div>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span>
-        <div style="display:flex;gap:12px;font-size:1rem">
-          <!--<span style="cursor:pointer" onclick="alert('Instagram')">&#9670;</span><span style="cursor:pointer" onclick="alert('Facebook')">&#9670;</span>-->
-        </div>
-      </div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="ctEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
      PAGE: PRIVACY POLICY
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-privacy">
     <section class="legal-hero">
       <div class="legal-hero-content">
         <div class="eyebrow">Legal</div>
         <h1 class="section-title">Privacy Policy</h1>
-        <p class="section-sub">Last updated: August 2024</p>
+        <p class="section-sub">Policy Version <span class="js-policy-version">1</span></p>
       </div>
     </section>
     <section class="legal-body fade-up">
-      <p>Vel Agencies ("we", "our", "us") respects your privacy. This policy explains how we collect, use, and
-        protect your personal information when you visit our website or contact us.</p>
-      <h3>Information We Collect</h3>
-      <p>When you submit an enquiry, contact form, or newsletter signup, we may collect your name, email address, phone
-        number, and any message you provide. Product enquiry data includes the item you viewed.</p>
-      <h3>How We Use Your Information</h3>
-      <p>We use your details solely to respond to enquiries, provide customer support, share collection updates (if
-        subscribed), and improve our services. We do not sell your data to third parties.</p>
-      <h3>Data Storage</h3>
-      <p>Enquiry and newsletter submissions are stored securely in Firebase Firestore. WhatsApp messages are handled
-        through Meta's WhatsApp platform under their privacy terms.</p>
-      <h3>Your Rights</h3>
-      <p>You may request access to or deletion of your personal data by contacting us at <a
-          href="mailto:hsr.velagencies@gmail.com">hsr.velagencies@gmail.com</a> or calling +91 9443430634.</p>
+      <div id="privacyPolicyDynamicBody" class="policy-preformatted">
+        <p>M/s. VEL AGENCIES collects only the customer details necessary to process orders, validate delivery serviceability, generate invoices, and answer enquiries (such as name, phone number, email, and delivery address).</p>
+        <h3>Data Storage</h3>
+        <p>Order records and compliance acknowledgements are stored securely in MongoDB, and customer enquiries/newsletter signups are recorded in Firebase Firestore. We do not sell personal information to third parties.</p>
+        <h3>Your Rights</h3>
+        <p>You may request access to or deletion of your personal data by contacting us at <a
+            href="mailto:hsr.velagencies@gmail.com">hsr.velagencies@gmail.com</a> or calling +91 9443430634.</p>
+      </div>
       <a class="btn-primary" style="margin-top:32px" onclick="navigate('contact')">Contact Us</a>
     </section>
-    <footer>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="privEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
-     PAGE: TERMS OF SERVICE
-═══════════════════════════════════════ -->
+     PAGE: TERMS & CONDITIONS
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-terms">
     <section class="legal-hero">
       <div class="legal-hero-content">
         <div class="eyebrow">Legal</div>
-        <h1 class="section-title">Terms of Service</h1>
-        <p class="section-sub">Last updated: August 2024</p>
+        <h1 class="section-title">Terms &amp; Conditions</h1>
+        <p class="section-sub">Policy Version <span class="js-policy-version">1</span></p>
       </div>
     </section>
     <section class="legal-body fade-up">
-      <p>By using the Vel Agencies website, you agree to these terms. Our catalog displays representative
-        pieces; availability and pricing are confirmed in-store or via direct enquiry.</p>
-      <h3>Product Information</h3>
-      <p>Images and descriptions are for reference. Product specifications, box counts, and prices are subject to
-        seasonal manufacturer revisions and stock availability.</p>
-      <h3>Enquiries & Orders</h3>
-      <p>Submitting an enquiry via WhatsApp or our contact form does not constitute a confirmed order. All purchases are
-        subject to in-store verification and receipt.</p>
-      <h3>Intellectual Property</h3>
-      <p>All website content, photography, and branding are the property of Vel Agencies and may not be
-        reproduced without written permission.</p>
-      <h3>Limitation of Liability</h3>
-      <p>We strive for accuracy but are not liable for typographical errors on the website. Disputes are subject to the
-        jurisdiction of courts in Tamil Nadu, India.</p>
+      <div id="termsDynamicBody" class="policy-preformatted">
+        <p>By accessing and placing an order through the M/s. VEL AGENCIES website, you confirm that you are of legal age under applicable Indian law to purchase fireworks and that your delivery location permits receipt and possession of fireworks.</p>
+        <h3>Order Verification &amp; Statutory Compliance</h3>
+        <p>All orders are subject to verification of product authorization, stock availability, and geographical delivery compliance under Central, State, local, and PESO rules. Submission of an order request does not create a confirmed sale until verified and confirmed.</p>
+        <h3>Jurisdiction</h3>
+        <p>Disputes are subject to the jurisdiction of competent courts in Tamil Nadu, India.</p>
+      </div>
       <a class="btn-primary" style="margin-top:32px" onclick="navigate('contact')">Contact Us</a>
     </section>
-    <footer>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="termsEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
-     PAGE: SHIPPING INFO
-═══════════════════════════════════════ -->
+     PAGE: SHIPPING & DELIVERY POLICY
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-shipping">
     <section class="legal-hero">
       <div class="legal-hero-content">
-        <div class="eyebrow">Customer Care</div>
-        <h1 class="section-title">Shipping & Delivery</h1>
-        <p class="section-sub">Safe, insured delivery across Tamil Nadu and India</p>
+        <div class="eyebrow">Delivery &amp; Restrictions</div>
+        <h1 class="section-title">Shipping &amp; Delivery Policy</h1>
+        <p class="section-sub">Authorized service-location fulfillment under statutory rules</p>
       </div>
     </section>
-    <section class="legal-body fade-up">
-      <h3>In-Store Pickup</h3>
-      <p>We encourage visiting our Vel Agencies showroom to view pieces in person. Private consultation suites are
-        available by appointment.</p>
-      <h3>Domestic Shipping</h3>
-      <p>We offer fully insured courier delivery for confirmed orders within India. Shipping charges depend on item
-        value and destination. Bulk firecracker shipments are routed through specialized transport parcel counters.</p>
-      <h3>Processing Time</h3>
-      <p>Ready-stock items ship within 2–3 business days. Custom or made-to-order pieces require 7–21 days depending on
-        design complexity.</p>
-      <h3>Transit Insurance</h3>
-      <p>All cracker orders are securely packaged in fire-safe heavy-duty corrugated cartons and transported via
-        authorized transport networks. We recommend inspecting packages
-        in the presence of the courier agent.</p>
-      <h3>International Orders</h3>
-      <p>International shipping is available on request. Customs duties and import regulations in the destination
-        country are the customer's responsibility. Contact us for a quote.</p>
-      <a class="btn-primary" style="margin-top:32px" onclick="navigate('contact')">Request a Quote</a>
+    <section class="legal-body compliance-wide fade-up">
+      <div class="compliance-card legal-card" data-legal-notice="full" style="margin-bottom:24px"></div>
+      <div id="deliveryPolicyDynamicBody" class="policy-preformatted">
+        <p>Fireworks consignments are fulfilled only within permitted service locations configured by M/s. VEL AGENCIES and in accordance with applicable statutory rules and authorized transport arrangements.</p>
+      </div>
+      <div id="deliveryAreasSummaryBox" class="delivery-areas-box">
+        <h3>Configured Serviceability &amp; Shipping</h3>
+        <div id="deliveryAreasSummaryContent">Loading configured service areas...</div>
+      </div>
+      <a class="btn-primary" style="margin-top:32px" onclick="navigate('contact')">Check Delivery Eligibility</a>
     </section>
-    <footer>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="shipEmail"></footer>
   </div>
 
   <!-- ═══════════════════════════════════════
      PAGE: FAQ
-═══════════════════════════════════════ -->
+  ═══════════════════════════════════════ -->
   <div class="page" id="page-faq">
     <section class="legal-hero">
       <div class="legal-hero-content">
@@ -819,40 +838,24 @@
     </section>
     <section class="legal-body fade-up">
       <div class="faq-item">
-        <h3>Are all your products certified Green Crackers?</h3>
-        <p>Yes. All fireworks sold by Vel Agencies adhere to CSIR-NEERI green cracker guidelines with certified
-          QR codes, 30% reduced emissions, and no banned chemical substances.</p>
+        <h3>Where can I verify your PESO Licence details?</h3>
+        <p>Visit our <a onclick="navigate('licence-information')" style="cursor:pointer">PESO Licence Information</a> page for submitted details of M/s. VEL AGENCIES (Licence E/SC/TN/24/717, Ref: E60760) and verification status.</p>
       </div>
       <div class="faq-item">
-        <h3>Do you offer wholesale and bulk discounts?</h3>
-        <p>Yes! We provide direct factory wholesale discounts of 50% to 70% off standard festive retail prices for
-          family orders, corporate gifts, and bulk community purchases.</p>
+        <h3>Do you deliver to all locations across India?</h3>
+        <p>No. Fireworks orders are only accepted and fulfilled where legally permitted and within the authorized service locations configured in our Delivery Policy.</p>
       </div>
       <div class="faq-item">
-        <h3>Can I customize my Diwali gift box?</h3>
-        <p>Absolutely. You can select your favorite items from our catalog or choose from our pre-packed Economy,
-          Standard, and Mega Family Gift Hampers.</p>
+        <h3>Why are safety warnings shown on every product?</h3>
+        <p>Fireworks are hazardous goods. Every verified product displays pack quantities, applicable safety instructions, and usage warnings alongside the mandatory Fireworks Hazard Disclaimer.</p>
       </div>
       <div class="faq-item">
-        <h3>What are your store and ordering hours?</h3>
-        <p>Monday – Saturday: 9:00 AM – 9:00 PM (open all 7 days during festival season). We are located in
-          Tamil Nadu.</p>
-      </div>
-      <div class="faq-item">
-        <h3>How do I place an order or check prices?</h3>
-        <p>Click "Add to Cart" on any cracker in our catalog, select your quantities, and tap "Send Order via WhatsApp"
-          to instantly submit your order list. You can also message our WhatsApp helpline directly.</p>
-      </div>
-      <div class="faq-item">
-        <h3>What safety guidelines should we follow?</h3>
-        <p>Always burst crackers in an open outdoor space away from flammable items, maintain safe distance, keep a
-          bucket of water nearby, and ensure children are accompanied by an adult.</p>
+        <h3>What are your store hours and contact details?</h3>
+        <p>Monday – Saturday: 9:00 AM – 8:30 PM. Phone: +91 9443430634 | Email: hsr.velagencies@gmail.com | No.41, Parameswara Building, Bagalur Road, HOSUR - 635 109.</p>
       </div>
       <a class="btn-primary" style="margin-top:32px" onclick="navigate('contact')">Still Have Questions?</a>
     </section>
-    <footer>
-      <div class="footer-bottom"><span>&copy; 2026 Vel Agencies. All Rights Reserved.</span></div>
-    </footer>
+    <footer class="site-footer" data-shared-footer="faqEmail"></footer>
   </div>
 
   <!-- ═══ ENQUIRY MODAL ═══ -->
@@ -894,6 +897,16 @@
     </div>
   </div>
 
+  <!-- ═══ POLICY QUICK-VIEW MODAL (keeps checkout intact) ═══ -->
+  <div class="modal-overlay" id="policyQuickModal" onclick="closePolicyModal(event)">
+    <div class="modal policy-quick-modal">
+      <span class="modal-close" onclick="closePolicyModal()">&times;</span>
+      <div class="eyebrow" id="policyQuickEyebrow">Compliance Policy</div>
+      <h3 id="policyQuickTitle" style="margin-bottom:14px">Policy</h3>
+      <div id="policyQuickBody" class="policy-quick-body"></div>
+      <button class="btn-primary" style="margin-top:18px;width:100%;justify-content:center" onclick="closePolicyModal()">Close &amp; Return to Checkout</button>
+    </div>
+  </div>
 
   <!-- ═══ CART DRAWER & OVERLAY ═══ -->
   <div class="cart-overlay" id="cartOverlay" onclick="closeCartOnOverlay(event)">
@@ -910,10 +923,15 @@
           <div class="cart-empty">
             <div style="font-size:2.5rem;margin-bottom:12px">&#128722;</div>
             <p style="font-weight:600;font-size:1.1rem">Your cart is empty.</p>
-            <p style="font-size:0.85rem;margin-top:6px;color:#999">Add crackers from our catalog to build your Diwali order!</p>
+            <p style="font-size:0.85rem;margin-top:6px;color:#999">Add verified crackers from our catalog to build your Diwali order!</p>
             <button class="btn-primary" style="margin-top:20px;display:inline-flex"
               onclick="closeCart();navigate('catalog')">Browse Catalog</button>
           </div>
+        </div>
+        <div id="cartComplianceSection" class="cart-compliance-strip" style="display:none">
+          <div id="cartComplianceAlert" class="cart-compliance-alert" style="display:none"></div>
+          <div data-legal-notice="compact"></div>
+          <div data-hazard-disclaimer="compact"></div>
         </div>
         <div class="cart-footer" id="cartFooter" style="display:none">
           <div class="cart-pricing-summary" style="margin-bottom:12px;font-size:0.88rem;background:#fdfbf7;padding:10px 12px;border-radius:6px;border:1px solid #efe8da">
@@ -926,12 +944,12 @@
               <span id="cartTotalSavings">₹0</span>
             </div>
             <div style="display:flex;justify-content:space-between;color:#777">
-              <span>Delivery Charge:</span>
-              <span style="color:#16a34a;font-weight:600">FREE</span>
+              <span>Estimated Subtotal:</span>
+              <span id="cartSubtotalPrice" style="font-weight:600;color:var(--ink)">₹0</span>
             </div>
           </div>
           <div class="cart-total-row">
-            <span>Payable Amount:</span>
+            <span>Payable (Before Shipping/Tax):</span>
             <span id="cartTotalPrice" style="color:#b38029">₹0</span>
           </div>
           <button class="btn-checkout-primary" id="btnProceedCheckout" onclick="goToCheckout()">
@@ -942,14 +960,14 @@
         </div>
       </div>
 
-      <!-- STEP 2: CUSTOMER DETAILS & ORDER REVIEW -->
+      <!-- STEP 2: CUSTOMER DETAILS & COMPLIANT ORDER REVIEW -->
       <div id="cartStep2" class="cart-step" style="display:none">
         <div class="cart-checkout-body">
           <div class="checkout-back-bar">
             <button class="btn-back-link" onclick="backToCart()">&larr; Back to Cart Items</button>
           </div>
           <h4 class="checkout-section-heading">Customer &amp; Delivery Details</h4>
-          <p class="checkout-subtext">Fill in your delivery information to submit your order directly to Vel Agencies.</p>
+          <p class="checkout-subtext">Delivery eligibility, taxes, and shipping charges are calculated and verified on the server before confirmation.</p>
 
           <form id="orderCustomerForm" onsubmit="return handleOrderSubmit(event)">
             <div class="checkout-form-group">
@@ -971,31 +989,37 @@
             <div class="checkout-row">
               <div class="checkout-form-group">
                 <label>City / Town *</label>
-                <input type="text" id="custCity" class="checkout-input" placeholder="e.g. Sivakasi, Madurai" required>
+                <input type="text" id="custCity" class="checkout-input" placeholder="e.g. Hosur, Madurai" required>
               </div>
               <div class="checkout-form-group">
                 <label>District *</label>
-                <input type="text" id="custDistrict" class="checkout-input" placeholder="e.g. Virudhunagar" required>
+                <input type="text" id="custDistrict" class="checkout-input" placeholder="e.g. Krishnagiri" required oninput="scheduleCheckoutQuote()">
               </div>
             </div>
             <div class="checkout-row">
               <div class="checkout-form-group">
                 <label>State *</label>
-                <input type="text" id="custState" class="checkout-input" value="Tamil Nadu" required>
+                <input type="text" id="custState" class="checkout-input" value="Tamil Nadu" required oninput="scheduleCheckoutQuote()">
               </div>
               <div class="checkout-form-group">
                 <label>Pincode *</label>
-                <input type="text" id="custPincode" class="checkout-input" placeholder="6-digit Pincode" required pattern="[0-9]{6}" maxlength="6">
+                <input type="text" id="custPincode" class="checkout-input" placeholder="6-digit Pincode" required pattern="[0-9]{6}" maxlength="6" oninput="scheduleCheckoutQuote()">
               </div>
             </div>
+
+            <!-- Live Delivery Location Verification Status -->
+            <div id="checkoutLocationStatus" class="checkout-location-status neutral">
+              Enter your State and 6-digit Pincode to verify legal delivery eligibility.
+            </div>
+
             <div class="checkout-form-group">
               <label>Additional Instructions (optional)</label>
               <textarea id="custNotes" class="checkout-textarea" style="min-height:55px" placeholder="Any specific packing or delivery preferences..."></textarea>
             </div>
 
-            <!-- Complete Order Summary below form -->
+            <!-- Complete Verified Order Summary -->
             <div class="checkout-summary-box">
-              <h5 class="summary-box-title">Order Summary</h5>
+              <h5 class="summary-box-title">Verified Order Summary</h5>
               <div id="checkoutSummaryItems" class="checkout-summary-items"></div>
               <div class="checkout-pricing-summary" style="border-top:1px dashed #e2d7be;padding-top:8px;margin-top:8px;font-size:0.85rem">
                 <div style="display:flex;justify-content:space-between;color:#777;margin-bottom:4px">
@@ -1003,24 +1027,47 @@
                   <span id="checkoutSummaryMrp" style="text-decoration:line-through">₹0</span>
                 </div>
                 <div id="checkoutSavingsRow" style="display:flex;justify-content:space-between;color:#16a34a;font-weight:600;margin-bottom:4px">
-                  <span>Festival Savings:</span>
+                  <span>Discount / Festival Savings:</span>
                   <span id="checkoutSummarySavings">₹0</span>
                 </div>
-                <div style="display:flex;justify-content:space-between;color:#777;margin-bottom:4px">
-                  <span>Delivery Charge:</span>
-                  <span style="color:#16a34a;font-weight:600">FREE</span>
+                <div style="display:flex;justify-content:space-between;color:#444;margin-bottom:4px">
+                  <span>Subtotal:</span>
+                  <span id="checkoutSummarySubtotal" style="font-weight:600">₹0</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;color:#444;margin-bottom:4px">
+                  <span id="checkoutSummaryTaxLabel">Applicable Taxes:</span>
+                  <span id="checkoutSummaryTax">₹0</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;color:#444;margin-bottom:4px">
+                  <span>Shipping Charges:</span>
+                  <span id="checkoutSummaryShipping" style="font-weight:600">₹0</span>
                 </div>
               </div>
               <div class="checkout-summary-total">
-                <span>Final Payable Total:</span>
+                <span>Final Order Value:</span>
                 <span id="checkoutSummaryTotal" style="color:#b38029;font-weight:700;font-size:1.15rem">₹0</span>
               </div>
+            </div>
+
+            <!-- Compliance Notices inside Checkout -->
+            <div class="checkout-compliance-notices">
+              <div data-legal-notice="compact"></div>
+              <div data-hazard-disclaimer="compact"></div>
+              <div class="checkout-policy-links">
+                <a onclick="openPolicyModal('refund')">Read Refund &amp; Cancellation Policy</a> &middot;
+                <a onclick="openPolicyModal('delivery')">Delivery Restrictions</a> &middot;
+                <a onclick="openPolicyModal('terms')">Terms &amp; Conditions</a>
+              </div>
+              <label class="checkout-ack-label">
+                <input type="checkbox" id="checkoutPolicyAck" required>
+                <span>I acknowledge and agree to the <strong>Refund &amp; Cancellation Policy</strong> (v<span class="js-policy-version">1</span>), <strong>Delivery Restrictions</strong>, and <strong>Fireworks Safety Disclaimer</strong>.</span>
+              </label>
             </div>
 
             <p id="checkoutFormError" class="checkout-error" style="display:none"></p>
 
             <button type="submit" id="btnSubmitOrder" class="btn-submit-order">
-              Submit Order
+              Submit Order Request (Pending Confirmation)
             </button>
           </form>
         </div>
@@ -1033,9 +1080,9 @@
   <div class="order-success-overlay" id="orderSuccessModal" style="display:none">
     <div class="order-success-card">
       <div class="success-icon-badge">&#10003;</div>
-      <h2 class="success-title">Thank You for Your Order!</h2>
+      <h2 class="success-title">Order Request Received</h2>
       <p class="success-message">
-        Your order has been successfully submitted. Vel Agencies will contact you soon to confirm your order and provide further details.
+        Your order request has been recorded with status <strong>Pending</strong>. M/s. VEL AGENCIES will verify product eligibility, location compliance, and payment confirmation before confirming dispatch.
       </p>
 
       <div class="order-success-details-box">
@@ -1056,11 +1103,11 @@
           <span class="detail-value" id="successProductCount">—</span>
         </div>
         <div class="success-detail-row">
-          <span class="detail-label">Total Order Amount:</span>
+          <span class="detail-label">Total Order Value:</span>
           <span class="detail-value success-total-highlight" id="successTotalAmount">₹0</span>
         </div>
         <div class="success-detail-row">
-          <span class="detail-label">Order Status:</span>
+          <span class="detail-label">Order / Payment Status:</span>
           <span class="detail-value status-badge-pending" id="successOrderStatus">Pending</span>
         </div>
       </div>
@@ -1092,7 +1139,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
-  <!-- App config (edit with your own project keys) -->
+  <!-- App config -->
   <script src="js/firebase-config.js"></script>
   <script src="js/cloudinary-config.js"></script>
 

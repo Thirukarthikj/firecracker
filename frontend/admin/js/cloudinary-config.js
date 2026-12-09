@@ -1,12 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
    CLOUDINARY CONFIG — Vel Agencies (admin panel)
    ───────────────────────────────────────────────────────────────
-   This configuration uses signed uploads with your API Key and 
-   API Secret. Since this is an admin panel, it uses the credentials 
-   directly to upload product images to Cloudinary without requiring 
-   an unsigned preset.
+   Sensitive API keys & secrets MUST live in backend .env variables,
+   never in browser-side JavaScript.
+   Signed uploads request a server-generated SHA-1 signature from
+   /api/admin/cloudinary-signature (or fall back to /api/admin/media).
 ═══════════════════════════════════════════════════════════════ */
 const CLOUDINARY_CLOUD_NAME = "tci2igsn";
-const CLOUDINARY_API_KEY = "746578622763281";
-const CLOUDINARY_API_SECRET = "dKZGNijrSQhx33n_LfX-QS73NJ4";
-const CLOUDINARY_FOLDER = "vel agencies";
+const CLOUDINARY_UPLOAD_PRESET = "";

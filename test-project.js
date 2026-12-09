@@ -31,12 +31,89 @@ function checkAssets(root, label) {
 function checkPages() {
   const html = fs.readFileSync(path.join(frontendRoot, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(frontendRoot, 'css/style.css'), 'utf8');
-  const pageIds = ['home', 'about', 'collections', 'catalog', 'contact', 'privacy', 'terms', 'shipping', 'faq'];
+  const pageIds = [
+    'home', 'about', 'collections', 'catalog', 'product', 'contact',
+    'licence-information', 'refund-cancellation-policy', 'safety-information',
+    'privacy', 'terms', 'shipping', 'faq'
+  ];
   const missingPages = pageIds.filter((p) => !html.includes(`id="page-${p}"`));
   const cssImages = [...css.matchAll(/url\(['"]?\.\.\/images\/([^'"]+)['"]?\)/g)].map((m) => m[1]);
   const missingCssImages = cssImages.filter((name) => !fs.existsSync(path.join(frontendRoot, 'images', name)));
   const deadLinks = (html.match(/href="#"/g) || []).length;
   return { pageIds, missingPages, missingCssImages, deadLinks };
+}
+
+function checkComplianceContent() {
+  const html = fs.readFileSync(path.join(frontendRoot, 'index.html'), 'utf8');
+  const mainJs = fs.readFileSync(path.join(frontendRoot, 'js/main.js'), 'utf8');
+  const adminHtml = fs.readFileSync(path.join(adminRoot, 'index.html'), 'utf8');
+  const cloudCfg = fs.readFileSync(path.join(adminRoot, 'js/cloudinary-config.js'), 'utf8');
+  const serverJs = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+
+  const errors = [];
+
+  // 1. PESO Licence details
+  if (!html.includes('M/s. VEL AGENCIES') || !html.includes('E/SC/TN/24/717') || !html.includes('E60760')) {
+    errors.push('Missing PESO licence details in frontend/index.html');
+  }
+
+  // 2. Refund policy 11 sections check
+  if (!html.includes('10. Refund Timeline') || !html.includes('11. Contact Information')) {
+    errors.push('Missing structured Refund & Cancellation Policy sections');
+  }
+
+  // 3. Legal notice & hazard disclaimer initial strings
+  if (!mainJs.includes('Sale, purchase, transportation and delivery of fireworks are subject to applicable Central and State laws')) {
+    errors.push('Missing legal sales & delivery notice in main.js');
+  }
+  if (!mainJs.includes('WARNING: Fireworks are hazardous products.')) {
+    errors.push('Missing hazard disclaimer in main.js');
+  }
+
+  // 4. Footer links check
+  const requiredFooterLinks = [
+    'About Us', 'Contact Us', 'Licence Information', 'Refund &amp; Cancellation Policy',
+    'Privacy Policy', 'Terms &amp; Conditions', 'Fireworks Safety Information', 'Shipping &amp; Delivery Policy'
+  ];
+  requiredFooterLinks.forEach((lbl) => {
+    if (!html.includes(lbl)) errors.push(`Missing footer link: ${lbl}`);
+  });
+
+  // 5. Security check: no CLOUDINARY_API_SECRET in client-side JS
+  if (cloudCfg.includes('CLOUDINARY_API_SECRET') && !cloudCfg.includes('never in browser-side')) {
+    errors.push('Client-side cloudinary-config.js must not expose CLOUDINARY_API_SECRET');
+  }
+  if (/CLOUDINARY_API_SECRET\s*=/.test(cloudCfg)) {
+    errors.push('CLOUDINARY_API_SECRET assignment detected in client-side cloudinary-config.js');
+  }
+
+  // 6. Admin compliance tabs check
+  ['tabLicence', 'tabPolicies', 'tabDelivery', 'tabProductCompliance'].forEach((tabId) => {
+    if (!adminHtml.includes(tabId)) errors.push(`Missing admin tab: ${tabId}`);
+  });
+
+  // 7. Server-side validation & auth checks
+  if (!serverJs.includes('requireAdmin') || !serverJs.includes('calculateVerifiedCheckout')) {
+    errors.push('Missing server-side admin auth or verified checkout logic');
+  }
+
+  // 8. Mirror sync check
+  const syncPairs = [
+    ['frontend/index.html', 'index.html'],
+    ['frontend/css/style.css', 'css/style.css'],
+    ['frontend/js/main.js', 'js/main.js'],
+    ['frontend/admin/index.html', 'admin/index.html'],
+    ['frontend/admin/css/admin.css', 'admin/css/admin.css'],
+    ['frontend/admin/js/admin.js', 'admin/js/admin.js'],
+    ['frontend/admin/js/cloudinary-config.js', 'admin/js/cloudinary-config.js']
+  ];
+  syncPairs.forEach(([src, dst]) => {
+    const a = fs.readFileSync(path.join(__dirname, src), 'utf8');
+    const b = fs.readFileSync(path.join(__dirname, dst), 'utf8');
+    if (a !== b) errors.push(`Root mirror out of sync: ${src} !== ${dst}`);
+  });
+
+  return errors;
 }
 
 function httpGet(url) {
@@ -50,11 +127,12 @@ function httpGet(url) {
 }
 
 async function main() {
-  console.log('=== Vel Agencies — Project Test ===\n');
+  console.log('=== Vel Agencies — Compliance & Project Test ===\n');
 
   const frontend = checkAssets(frontendRoot, 'frontend');
   const admin = checkAssets(adminRoot, 'admin');
   const pages = checkPages();
+  const complianceErrors = checkComplianceContent();
 
   console.log('Frontend assets:', frontend.assetCount, frontend.errors.length ? 'FAIL' : 'OK');
   frontend.errors.forEach((e) => console.log('  -', e));
@@ -71,26 +149,34 @@ async function main() {
   const requiredFns = [
     'navigate', 'toggleMobileMenu', 'goTesti', 'filterProducts', 'filterCatalog',
     'openEnquiry', 'submitEnquiry', 'submitContactForm', 'subscribeNewsletter',
-    'openImagePreview', 'closeImagePreview', 'initRouting'
+    'openImagePreview', 'closeImagePreview', 'initRouting', 'openProductDetail',
+    'refreshCheckoutQuote', 'openPolicyModal'
   ];
   const missingFns = requiredFns.filter((fn) => !mainJs.includes(`function ${fn}`));
   console.log('JS functions:', missingFns.length ? 'FAIL' : 'OK', missingFns.join(', ') || 'all present');
 
   const adminJs = fs.readFileSync(path.join(adminRoot, 'js/admin.js'), 'utf8');
-  const adminFns = ['login', 'logout', 'loadProducts', 'renderGrid', 'openForm', 'saveProduct', 'deleteProduct', 'switchTab', 'loadEnquiries', 'loadNewsletter'];
+  const adminFns = [
+    'login', 'logout', 'loadProducts', 'renderGrid', 'openForm', 'saveProduct',
+    'deleteProduct', 'switchTab', 'loadEnquiries', 'loadNewsletter',
+    'loadLicenceAdmin', 'loadPoliciesAdmin', 'loadDeliveryAdmin', 'quickComplianceAction'
+  ];
   const missingAdminFns = adminFns.filter((fn) => !adminJs.includes(`function ${fn}`));
-  console.log('Admin JS functions:', missingAdminFns.length ? 'FAIL' : 'OK');
+  console.log('Admin JS functions:', missingAdminFns.length ? 'FAIL' : 'OK', missingAdminFns.join(', ') || 'all present');
+
+  console.log('Compliance & sync checks:', complianceErrors.length ? 'FAIL' : 'OK');
+  complianceErrors.forEach((e) => console.log('  -', e));
 
   try {
     const index = await httpGet('http://localhost:3456/');
-    const css = await httpGet('http://localhost:3456/css/style.css');
-    const main = await httpGet('http://localhost:3456/js/main.js');
+    const refund = await httpGet('http://localhost:3456/refund-cancellation-policy');
+    const licence = await httpGet('http://localhost:3456/licence-information');
     const adminPage = await httpGet('http://localhost:3456/admin/');
     console.log('\nHTTP (local server):');
-    console.log('  /           ->', index.status);
-    console.log('  /css/style.css ->', css.status);
-    console.log('  /js/main.js ->', main.status);
-    console.log('  /admin/     ->', adminPage.status);
+    console.log('  /                           ->', index.status);
+    console.log('  /refund-cancellation-policy ->', refund.status);
+    console.log('  /licence-information        ->', licence.status);
+    console.log('  /admin/                     ->', adminPage.status);
   } catch (err) {
     console.log('\nHTTP server not reachable:', err.message);
   }
@@ -115,6 +201,7 @@ async function main() {
     pages.missingCssImages.length ||
     missingFns.length ||
     missingAdminFns.length ||
+    complianceErrors.length ||
     !adminExistsAtHostingPath;
 
   console.log('\n=== RESULT:', fail ? 'ISSUES FOUND' : 'ALL LOCAL CHECKS PASSED', '===');

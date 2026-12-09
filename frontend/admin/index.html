@@ -16,7 +16,7 @@
 
   <div id="loginScreen" class="login-box">
     <h2>Vel Agencies Admin</h2>
-    <p style="font-size:0.85rem;color:#777">Sign in with your admin account created in Firebase Authentication.</p>
+    <p style="font-size:0.85rem;color:#777">Sign in with your Firebase Authentication admin account.</p>
     <input type="email" id="emailInput" placeholder="Admin email" autocomplete="username">
     <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password">
     <button onclick="login()">Log In</button>
@@ -25,55 +25,36 @@
 
   <div id="appScreen" style="display:none">
     <header>
-      <h1>Vel Agencies <span class="gold">Admin</span></h1>
+      <h1>Vel Agencies <span class="gold">Admin &amp; Compliance</span></h1>
       <button class="secondary" onclick="logout()">Log out</button>
     </header>
     <main>
       <div class="admin-tabs">
         <button class="tab-btn active" id="tabOrders" onclick="switchTab('orders')">📦 Orders (MongoDB)</button>
+        <button class="tab-btn" id="tabProductCompliance" onclick="switchTab('productCompliance')">🛡️ Product Compliance</button>
+        <button class="tab-btn" id="tabProducts" onclick="switchTab('products')">🎆 Products</button>
+        <button class="tab-btn" id="tabLicence" onclick="switchTab('licence')">📜 Licence Management</button>
+        <button class="tab-btn" id="tabPolicies" onclick="switchTab('policies')">⚖️ Policy Management</button>
+        <button class="tab-btn" id="tabDelivery" onclick="switchTab('delivery')">🚚 Delivery &amp; Tax</button>
         <button class="tab-btn" id="tabCategories" onclick="switchTab('categories')">📁 Categories</button>
         <button class="tab-btn" id="tabTypes" onclick="switchTab('types')">🏷️ Cracker Types</button>
-        <button class="tab-btn" id="tabProducts" onclick="switchTab('products')">Products</button>
+        <button class="tab-btn" id="tabOffers" onclick="switchTab('offers')">💥 Offers</button>
         <button class="tab-btn" id="tabEnquiries" onclick="switchTab('enquiries')">Enquiries</button>
         <button class="tab-btn" id="tabNewsletter" onclick="switchTab('newsletter')">Newsletter</button>
-        <button class="tab-btn" id="tabOffers" onclick="switchTab('offers')">💥 Offers</button>
       </div>
 
       <!-- ═══ MONGODB ORDERS PANEL ═══ -->
       <div id="ordersPanel">
-        <!-- KPI Analytics -->
         <div class="order-stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))">
-          <div class="stat-card">
-            <div class="stat-label">Total Orders</div>
-            <div class="stat-val" id="statTotalOrders">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Total Revenue</div>
-            <div class="stat-val gold" id="statTotalRevenue">₹0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Pending Orders</div>
-            <div class="stat-val" style="color:#d97706" id="statPendingOrders">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Confirmed Orders</div>
-            <div class="stat-val" style="color:#2563eb" id="statConfirmedOrders">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Processing Orders</div>
-            <div class="stat-val" style="color:#7c3aed" id="statProcessingOrders">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Delivered Orders</div>
-            <div class="stat-val" style="color:#16a34a" id="statDeliveredOrders">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Cancelled Orders</div>
-            <div class="stat-val" style="color:#dc2626" id="statCancelledOrders">0</div>
-          </div>
+          <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-val" id="statTotalOrders">0</div></div>
+          <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-val gold" id="statTotalRevenue">₹0</div></div>
+          <div class="stat-card"><div class="stat-label">Pending Orders</div><div class="stat-val" style="color:#d97706" id="statPendingOrders">0</div></div>
+          <div class="stat-card"><div class="stat-label">Confirmed Orders</div><div class="stat-val" style="color:#2563eb" id="statConfirmedOrders">0</div></div>
+          <div class="stat-card"><div class="stat-label">Processing Orders</div><div class="stat-val" style="color:#7c3aed" id="statProcessingOrders">0</div></div>
+          <div class="stat-card"><div class="stat-label">Delivered Orders</div><div class="stat-val" style="color:#16a34a" id="statDeliveredOrders">0</div></div>
+          <div class="stat-card"><div class="stat-label">Cancelled Orders</div><div class="stat-val" style="color:#dc2626" id="statCancelledOrders">0</div></div>
         </div>
 
-        <!-- Orders Toolbar -->
         <div class="toolbar">
           <input type="text" id="orderSearchInput" placeholder="Search by Order #, Customer Name, or Mobile..." style="min-width:280px" oninput="filterOrders()">
           <select id="orderStatusFilter" onchange="filterOrders()">
@@ -96,8 +77,277 @@
           <span id="orderCountLabel" style="margin-left:auto;font-size:0.85rem;color:#777"></span>
         </div>
 
-        <!-- Orders List Container -->
         <div id="ordersList" class="orders-list"></div>
+      </div>
+
+      <!-- ═══ PRODUCT COMPLIANCE & AUDIT TRAIL PANEL ═══ -->
+      <div id="productCompliancePanel" style="display:none">
+        <div class="compliance-admin-card">
+          <h2 style="margin:0 0 6px;font-size:1.25rem">🛡️ Product Compliance, Verification &amp; Audit Trail</h2>
+          <p style="margin:0 0 14px;color:#666;font-size:0.88rem">
+            Unverified or deactivated products are strictly blocked from public listings, cart additions, and checkout.
+            A product must have Pack Size, Applicable Safety Instructions, and Usage Warnings before it can be verified for sale.
+          </p>
+          <div id="complianceSummaryBanner" class="alert-banner warn">Loading compliance status...</div>
+
+          <div class="toolbar">
+            <input type="text" id="complianceSearchInput" placeholder="Filter by code, name, or manufacturer..." style="min-width:260px" oninput="renderComplianceQueue()">
+            <select id="complianceFilterStatus" onchange="renderComplianceQueue()">
+              <option value="all">All Products</option>
+              <option value="pending">Pending Verification</option>
+              <option value="verified">Verified for Sale</option>
+              <option value="inactive">Deactivated</option>
+            </select>
+            <button onclick="syncAndReloadCompliance()">&#8635; Sync &amp; Refresh</button>
+          </div>
+
+          <div class="audit-table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Pack &amp; Price</th>
+                  <th>Manufacturer &amp; Safety</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="complianceQueueBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="compliance-admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 style="margin:0">📜 Product Compliance Audit Trail</h3>
+            <button class="secondary" onclick="loadAuditLogs()">&#8635; Refresh Logs</button>
+          </div>
+          <div class="audit-table-wrap">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Product</th>
+                  <th>Action</th>
+                  <th>State Change</th>
+                  <th>Reason / Notes</th>
+                  <th>Admin</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ LICENCE MANAGEMENT PANEL ═══ -->
+      <div id="licencePanel" style="display:none">
+        <div class="compliance-admin-card">
+          <h2 style="margin:0 0 6px;font-size:1.25rem">📜 PESO Fireworks Licence Management</h2>
+          <p style="margin:0 0 16px;color:#666;font-size:0.88rem">
+            Manage submitted PESO licence information, upload the original licence document, and control verification status.
+            Public document display is enabled ONLY after verification against the original document.
+          </p>
+          <div id="licenceAlert" class="alert-banner warn" style="display:none"></div>
+
+          <div class="compliance-admin-grid">
+            <div>
+              <form id="licenceForm" onsubmit="return saveLicenceSettings(event)">
+                <div class="field">
+                  <label>Licensed Legal Entity Name *</label>
+                  <input type="text" id="lic_entity" value="M/s. VEL AGENCIES" required>
+                </div>
+                <div class="field">
+                  <label>PESO Licence Number *</label>
+                  <input type="text" id="lic_number" value="E/SC/TN/24/717" required>
+                </div>
+                <div class="field">
+                  <label>Licence Reference *</label>
+                  <input type="text" id="lic_reference" value="E60760" required>
+                </div>
+                <div class="field">
+                  <label>Issuing Authority</label>
+                  <input type="text" id="lic_authority" value="Petroleum and Explosives Safety Organisation (PESO)">
+                </div>
+                <div class="field">
+                  <label>Verification Status</label>
+                  <select id="lic_verificationStatus">
+                    <option value="pending_verification">Pending Verification (Document Not Yet Verified)</option>
+                    <option value="verified">Verified Against Original Document</option>
+                    <option value="rejected">Verification Rejected / Re-upload Required</option>
+                  </select>
+                </div>
+                <div class="field checkbox-field">
+                  <input type="checkbox" id="lic_showPublic">
+                  <label for="lic_showPublic" style="margin:0">Display uploaded licence document on public Licence Information page (requires Verified status)</label>
+                </div>
+                <div class="field">
+                  <label>Verification / Scope Notes (no fabricated dates/claims)</label>
+                  <textarea id="lic_notes" placeholder="Document verification observations or actual scope notes..."></textarea>
+                </div>
+                <button type="submit">💾 Save Licence Details &amp; Status</button>
+              </form>
+            </div>
+
+            <div style="background:#faf8f5;border:1px solid #e7decb;border-radius:8px;padding:18px">
+              <h3 style="margin:0 0 10px;font-size:1rem">📄 Original Licence Document Upload</h3>
+              <p style="font-size:0.82rem;color:#666;margin-top:0">
+                Upload PDF, PNG, JPG, or WEBP (max 4 MB). Uploading a new document automatically resets verification to <strong>Pending Verification</strong> until reviewed.
+              </p>
+              <div class="field">
+                <input type="file" id="lic_docFile" accept="application/pdf,image/png,image/jpeg,image/webp">
+              </div>
+              <button type="button" onclick="uploadLicenceDocument()">⬆️ Upload Licence Document</button>
+              <div id="licDocStatusInfo" style="margin-top:16px;font-size:0.84rem;color:#444"></div>
+              <div id="licAdminPreviewWrap" style="margin-top:12px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ POLICY MANAGEMENT PANEL ═══ -->
+      <div id="policiesPanel" style="display:none">
+        <div class="compliance-admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="margin:0 0 4px;font-size:1.25rem">⚖️ Policy &amp; Compliance Notice Management</h2>
+              <p style="margin:0;color:#666;font-size:0.86rem">
+                Saving updates automatically increments the policy version recorded with customer orders. Current Version: <strong id="adminPolicyVersion">1</strong>
+              </p>
+            </div>
+            <button onclick="savePoliciesSettings()">💾 Save All Policies &amp; Bump Version</button>
+          </div>
+          <div id="policySaveAlert" class="alert-banner ok" style="display:none"></div>
+
+          <div class="compliance-admin-grid">
+            <div>
+              <div class="field">
+                <label>Sales &amp; Delivery Legal Restrictions Notice</label>
+                <textarea id="pol_legalNotice" style="min-height:110px"></textarea>
+              </div>
+              <div class="field">
+                <label>Fireworks Hazard Disclaimer</label>
+                <textarea id="pol_safetyDisclaimer" style="min-height:110px"></textarea>
+              </div>
+              <div class="field">
+                <label>Terms &amp; Conditions</label>
+                <textarea id="pol_terms" style="min-height:140px"></textarea>
+              </div>
+              <div class="field">
+                <label>Shipping &amp; Delivery Policy</label>
+                <textarea id="pol_delivery" style="min-height:120px"></textarea>
+              </div>
+              <div class="field">
+                <label>Privacy Policy</label>
+                <textarea id="pol_privacy" style="min-height:110px"></textarea>
+              </div>
+              <div class="field">
+                <label>Fireworks Safety Information Guide</label>
+                <textarea id="pol_safetyGuide" style="min-height:120px"></textarea>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="margin:0 0 10px;font-size:1rem">Refund &amp; Cancellation Policy (11 Required Sections)</h3>
+              <div class="field">
+                <label>Operational Refund Timeline Note (Admin-Verified)</label>
+                <input type="text" id="pol_refundTimelineNote" placeholder="e.g. Verified operational settlement timeline">
+              </div>
+              <div id="refundSectionsEditor"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ DELIVERY & TAX MANAGEMENT PANEL ═══ -->
+      <div id="deliveryPanel" style="display:none">
+        <div class="compliance-admin-card">
+          <h2 style="margin:0 0 6px;font-size:1.25rem">🚚 Delivery Serviceability, Shipping &amp; Tax Configuration</h2>
+          <p style="margin:0 0 16px;color:#666;font-size:0.88rem">
+            Orders are validated strictly on the backend against these permitted and restricted locations before order creation.
+            Restricted locations always take precedence and will be rejected.
+          </p>
+          <div id="deliverySaveAlert" class="alert-banner ok" style="display:none"></div>
+
+          <form id="deliveryConfigForm" onsubmit="return saveDeliverySettings(event)">
+            <div class="compliance-admin-grid">
+              <div>
+                <h3 style="margin:0 0 12px;font-size:1rem">Geographical Serviceability</h3>
+                <div class="field">
+                  <label>Restriction Mode</label>
+                  <select id="del_mode">
+                    <option value="allow_list">Allow ONLY Permitted States/Districts/Pincodes (Recommended)</option>
+                    <option value="allow_all_except_restricted">Allow All Except Restricted Locations</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Permitted States (comma or line separated)</label>
+                  <textarea id="del_permittedStates" placeholder="Tamil Nadu"></textarea>
+                </div>
+                <div class="field">
+                  <label>Permitted Districts (optional — leave blank for all districts in permitted states)</label>
+                  <textarea id="del_permittedDistricts" placeholder="Krishnagiri, Dharmapuri, Virudhunagar"></textarea>
+                </div>
+                <div class="field">
+                  <label>Permitted Pincodes (optional — leave blank to allow all non-restricted pincodes)</label>
+                  <textarea id="del_permittedPincodes" placeholder="635109, 635110"></textarea>
+                </div>
+                <div class="field">
+                  <label>Restricted / Prohibited States (always blocked)</label>
+                  <textarea id="del_restrictedStates" placeholder="Delhi, NCT of Delhi, Chandigarh"></textarea>
+                </div>
+                <div class="field">
+                  <label>Restricted Districts / Cities (always blocked)</label>
+                  <textarea id="del_restrictedDistricts" placeholder="Any prohibited districts"></textarea>
+                </div>
+                <div class="field">
+                  <label>Restricted Pincodes (always blocked)</label>
+                  <textarea id="del_restrictedPincodes" placeholder="110001, 110002"></textarea>
+                </div>
+              </div>
+
+              <div>
+                <h3 style="margin:0 0 12px;font-size:1rem">Shipping Charges &amp; Applicable Taxes</h3>
+                <div class="field">
+                  <label>Default Shipping Charge (₹)</label>
+                  <input type="number" id="del_shippingCharge" min="0" step="1" value="0">
+                </div>
+                <div class="field">
+                  <label>Free Shipping Threshold (₹, 0 = not applicable)</label>
+                  <input type="number" id="del_freeThreshold" min="0" step="1" value="0">
+                </div>
+                <div class="field">
+                  <label>Per-State Shipping Overrides JSON (e.g. {"Tamil Nadu": 150})</label>
+                  <textarea id="del_stateOverrides" placeholder='{"Tamil Nadu": 0}'></textarea>
+                </div>
+                <div class="field">
+                  <label>Restriction Notice Message</label>
+                  <textarea id="del_notice"></textarea>
+                </div>
+
+                <hr style="border:none;border-top:1px solid #eee;margin:18px 0">
+                <h3 style="margin:0 0 12px;font-size:1rem">Applicable Taxes (Transparent Checkout Calculation)</h3>
+                <div class="field checkbox-field">
+                  <input type="checkbox" id="tax_enabled">
+                  <label for="tax_enabled" style="margin:0">Enable Applicable Tax calculation at Checkout</label>
+                </div>
+                <div class="field">
+                  <label>Tax Label</label>
+                  <input type="text" id="tax_label" value="Applicable Taxes (GST)">
+                </div>
+                <div class="field">
+                  <label>Tax Rate (%)</label>
+                  <input type="number" id="tax_rate" min="0" max="100" step="0.01" value="0">
+                </div>
+                <div class="field">
+                  <label>Tax Notes</label>
+                  <input type="text" id="tax_notes" placeholder="Based on applicable GST registration">
+                </div>
+              </div>
+            </div>
+            <button type="submit" style="margin-top:12px">💾 Save Delivery &amp; Tax Settings</button>
+          </form>
+        </div>
       </div>
 
       <!-- ═══ CATEGORIES MANAGEMENT PANEL ═══ -->
@@ -125,6 +375,7 @@
         <div id="typesList" class="type-grid"></div>
       </div>
 
+      <!-- ═══ PRODUCTS PANEL ═══ -->
       <div id="productsPanel" style="display:none">
         <div class="toolbar">
           <input type="text" id="searchInput" placeholder="Search crackers by name or code..." oninput="renderGrid()">
@@ -133,7 +384,7 @@
             <option value="sparklers">Sparklers</option>
             <option value="ground">Ground Crackers</option>
             <option value="aerial">Aerial Fireworks</option>
-            <option value="sound">Sound Crackers & Bombs</option>
+            <option value="sound">Sound Crackers &amp; Bombs</option>
             <option value="giftboxes">Gift Boxes</option>
             <option value="kids">Kids Special</option>
           </select>
@@ -183,12 +434,11 @@
         <div class="panel-header" style="margin-bottom:20px">
           <h2 style="margin:0 0 6px;font-size:1.4rem;color:var(--ink)">💥 Storewide Festive Offer Management</h2>
           <p style="margin:0;color:#666;font-size:0.9rem">
-            Set a global discount percentage across all firecrackers on the customer storefront. When active, original prices will be struck out, the discounted offer price is calculated automatically, and an attractive <strong>percentage off</strong> green pill badge appears in the top-left of every product card (referring to the sample layout).
+            Set a global discount percentage across all verified firecrackers on the customer storefront.
           </p>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:24px;align-items:start">
-          <!-- Offer Form Card -->
           <div class="card" style="padding:24px;background:#fff;border:1px solid #e5dac6;border-radius:10px">
             <h3 style="margin:0 0 16px;font-size:1.1rem;color:var(--ink)">⚙️ Offer Configuration</h3>
 
@@ -197,7 +447,6 @@
                 <input type="checkbox" id="offerEnabled" style="width:20px;height:20px;accent-color:var(--gold)" onchange="updateOfferPreview()">
                 <span>Enable Storewide Festive Discount</span>
               </label>
-              <p style="margin:4px 0 0 30px;font-size:0.8rem;color:#777">When enabled, the discount applies immediately to all products in the catalog and checkout.</p>
             </div>
 
             <div class="field" style="margin-bottom:18px">
@@ -220,7 +469,6 @@
             <div class="field" style="margin-bottom:18px">
               <label style="display:block;font-weight:700;margin-bottom:6px">Offer Announcement Banner / Tagline</label>
               <input type="text" id="offerBannerInput" placeholder="e.g. 💥 Diwali Mega Bumper Sale: Flat 80% OFF on all crackers!" style="width:100%;padding:10px" oninput="updateOfferPreview()">
-              <p style="margin:4px 0 0;font-size:0.8rem;color:#777">Shown in the top announcement bar on the storefront to attract customers.</p>
             </div>
 
             <div id="offerSaveAlert" style="display:none;padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:0.88rem"></div>
@@ -230,13 +478,9 @@
             </button>
           </div>
 
-          <!-- Live Card Preview Card -->
           <div class="card" style="padding:24px;background:#fbf9f5;border:1px solid #e0d5be;border-radius:10px">
             <h3 style="margin:0 0 8px;font-size:1.1rem;color:var(--ink)">👁️ Live Customer Card Preview</h3>
-            <p style="margin:0 0 16px;font-size:0.84rem;color:#777">This is exactly how cracker products will display to customers on the website (referring to the sample layout in Screenshot 2):</p>
-
             <div style="max-width:260px;margin:0 auto;background:#fff;border:1px solid #eee;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.06);position:relative">
-              <!-- Top-left Offer Badge (Refer Image 2) -->
               <div id="previewBadge" style="position:absolute;top:10px;left:10px;background:#15803d;color:#fff;font-size:0.82rem;font-weight:800;padding:4px 12px;border-radius:20px;z-index:2;box-shadow:0 2px 5px rgba(0,0,0,0.25)">
                 80% off
               </div>
@@ -259,44 +503,47 @@
     </main>
   </div>
 
+  <!-- ═══ ADD / EDIT PRODUCT COMPLIANCE MODAL ═══ -->
   <div id="formBackdrop" class="modal-backdrop" style="display:none">
-    <div class="modal">
+    <div class="modal" style="max-width:600px">
       <h2 id="formTitle">Add Cracker</h2>
       <form id="productForm" onsubmit="return saveProduct(event)">
         <input type="hidden" id="productId">
         <div class="field">
-          <label>Cracker Code (unique, e.g. CRK-001, SK-101)</label>
+          <label>Cracker Code (unique, e.g. CRK-001, SK-101) *</label>
           <input type="text" id="f_code" placeholder="e.g. CRK-001" required>
         </div>
         <div class="field">
-          <label>Cracker Name</label>
-          <input type="text" id="f_name" placeholder="e.g. 10cm Electric Sparklers, Flower Pots Special" required>
+          <label>Product Name *</label>
+          <input type="text" id="f_name" placeholder="e.g. 10cm Electric Sparklers" required>
         </div>
-        <div class="field">
-          <label>Category</label>
-          <select id="f_material" required>
-            <option value="sparklers">Sparklers</option>
-            <option value="ground">Ground Crackers (Chakkars, Anaar)</option>
-            <option value="aerial">Aerial Fireworks (Sky Shots, Rockets)</option>
-            <option value="sound">Sound Crackers & Bombs</option>
-            <option value="giftboxes">Gift Boxes & Combos</option>
-            <option value="kids">Kids Special</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Cracker Type</label>
-          <select id="f_type" required>
-            <option value="sparklers">Sparklers / Phuljhadi</option>
-            <option value="flowerpots">Flower Pots / Anaar</option>
-            <option value="chakkars">Ground Chakkars / Wheels</option>
-            <option value="rockets">Rockets</option>
-            <option value="skyshots">Sky Shots / Aerial Repeaters</option>
-            <option value="bombs">Atom Bombs / Sound Crackers</option>
-            <option value="garlands">Garlands / Ladi</option>
-            <option value="fountains">Fancy Fountains</option>
-            <option value="giftbox">Gift Boxes & Hampers</option>
-            <option value="kids">Kids Crackers & Caps</option>
-          </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field">
+            <label>Category *</label>
+            <select id="f_material" required>
+              <option value="sparklers">Sparklers</option>
+              <option value="ground">Ground Crackers</option>
+              <option value="aerial">Aerial Fireworks</option>
+              <option value="sound">Sound Crackers &amp; Bombs</option>
+              <option value="giftboxes">Gift Boxes &amp; Combos</option>
+              <option value="kids">Kids Special</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Cracker Type *</label>
+            <select id="f_type" required>
+              <option value="sparklers">Sparklers / Phuljhadi</option>
+              <option value="flowerpots">Flower Pots / Anaar</option>
+              <option value="chakkars">Ground Chakkars</option>
+              <option value="rockets">Rockets</option>
+              <option value="skyshots">Sky Shots</option>
+              <option value="bombs">Atom Bombs</option>
+              <option value="garlands">Garlands / Ladi</option>
+              <option value="fountains">Fancy Fountains</option>
+              <option value="giftbox">Gift Boxes</option>
+              <option value="kids">Kids Novelties</option>
+            </select>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
           <div class="field">
@@ -312,30 +559,55 @@
             <input type="text" id="f_discount" placeholder="0% OFF" readonly style="background:#f7f6f2;font-weight:700;color:#dc2626">
           </div>
         </div>
-        <div class="field">
-          <label>Pieces / Packing (optional)</label>
-          <input type="text" id="f_pieces" placeholder="e.g. 1 Box (10 Pcs), 1 Packet">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field">
+            <label>Quantity / Pack Size (required for approval)</label>
+            <input type="text" id="f_pieces" placeholder="e.g. 1 Box (10 Pcs), 1 Packet">
+          </div>
+          <div class="field">
+            <label>Manufacturer Information (where available)</label>
+            <input type="text" id="f_manufacturer" placeholder="Actual manufacturer name (leave blank if unverified)">
+          </div>
         </div>
         <div class="field">
-          <label>Badge (optional, e.g. Bestseller, New Arrival)</label>
-          <input type="text" id="f_badge" placeholder="e.g. Bestseller, New Arrival">
+          <label>Badge (optional, e.g. Bestseller)</label>
+          <input type="text" id="f_badge" placeholder="e.g. Bestseller, Festive Special">
         </div>
         <div class="field">
-          <label>Description & Visual Effects</label>
-          <textarea id="f_description"
-            placeholder="Describe spark colors, sound, duration, safety instructions..."></textarea>
-        </div>
-        <div class="field checkbox-field">
-          <input type="checkbox" id="f_active" checked>
-          <label for="f_active" style="margin:0">Visible on the public site</label>
+          <label>Product Description</label>
+          <textarea id="f_description" placeholder="Describe product visual effects and pack contents..."></textarea>
         </div>
         <div class="field">
-          <label>Cracker Image (JPG/PNG/WEBP, upload to replace)</label>
+          <label>Applicable Safety Instructions (required for approval)</label>
+          <textarea id="f_safetyInstructions" placeholder="Enter verified manufacturer safety instructions (e.g. outdoor distance, flat surface, water/sand readiness)..."></textarea>
+        </div>
+        <div class="field">
+          <label>Usage Warnings (required for approval)</label>
+          <textarea id="f_usageWarnings" placeholder="Enter product-specific usage warnings (e.g. keep away from children, do not hold in hand, never relight)..."></textarea>
+        </div>
+        <div class="field">
+          <label>Primary Image (JPG/PNG/WEBP)</label>
           <input type="file" id="f_image" accept="image/*" onchange="previewImage(event)">
           <img id="imgPreview">
           <div class="upload-progress" id="uploadProgress">
             <div class="upload-progress-bar" id="uploadProgressBar"></div>
           </div>
+        </div>
+        <div class="field">
+          <label>Additional Image URLs (optional, comma or newline separated)</label>
+          <textarea id="f_imagesExtra" style="min-height:48px" placeholder="https://..."></textarea>
+        </div>
+        <div class="field checkbox-field">
+          <input type="checkbox" id="f_active" checked>
+          <label for="f_active" style="margin:0">Product Active (isActive)</label>
+        </div>
+        <div class="field checkbox-field">
+          <input type="checkbox" id="f_approvedForSale">
+          <label for="f_approvedForSale" style="margin:0"><strong>Verified &amp; Approved for Public Sale (isApprovedForSale)</strong> — requires Pack Size, Safety Instructions &amp; Usage Warnings</label>
+        </div>
+        <div class="field">
+          <label>Compliance / Audit Note (optional)</label>
+          <input type="text" id="f_approvalNotes" placeholder="Reason for approval/change (recorded in audit trail)">
         </div>
         <p class="error-text" id="formError"></p>
         <div class="modal-actions">
@@ -421,7 +693,6 @@
       </div>
 
       <div class="order-modal-body" style="max-height:70vh;overflow-y:auto;padding-right:4px">
-        <!-- Customer Info Block -->
         <div class="modal-section-card" style="background:#faf8f5;border:1px solid #eee5d5;border-radius:8px;padding:16px;margin-bottom:16px">
           <h3 style="margin:0 0 10px;font-size:0.95rem;color:var(--ink)">👤 Customer Information</h3>
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;font-size:0.88rem">
@@ -440,9 +711,9 @@
           <div id="modalNotesWrap" style="margin-top:10px;padding-top:10px;border-top:1px dashed #e5dac6;font-size:0.86rem">
             <p style="margin:0"><strong>Additional Instructions:</strong> <span id="modalCustNotes" style="color:#555">—</span></p>
           </div>
+          <div id="modalPolicyAckInfo" style="margin-top:8px;font-size:0.82rem;color:#166534"></div>
         </div>
 
-        <!-- Product Details Table -->
         <div class="modal-section-card" style="background:#fff;border:1px solid #eee;border-radius:8px;padding:16px;margin-bottom:16px">
           <h3 style="margin:0 0 10px;font-size:0.95rem;color:var(--ink)">📦 Ordered Products</h3>
           <table class="order-items-table" style="margin:0;width:100%">
@@ -461,7 +732,6 @@
           </table>
         </div>
 
-        <!-- Payment & Financial Overview -->
         <div class="modal-section-card" style="background:#faf8f5;border:1px solid #eee5d5;border-radius:8px;padding:16px;margin-bottom:16px">
           <h3 style="margin:0 0 10px;font-size:0.95rem;color:var(--ink)">💳 Payment &amp; Financial Overview</h3>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:0.88rem">
@@ -473,13 +743,14 @@
             <div style="text-align:right">
               <p style="margin:4px 0;color:#777">Total MRP: <span id="modalTotalMrp" style="text-decoration:line-through">₹0</span></p>
               <p style="margin:4px 0;color:#16a34a;font-weight:600">Total Savings: <span id="modalTotalSavings">₹0</span></p>
-              <p style="margin:4px 0;color:#777">Delivery Charge: <span style="color:#16a34a;font-weight:600">FREE</span></p>
+              <p style="margin:4px 0;color:#444">Subtotal: <span id="modalSubtotal">₹0</span></p>
+              <p style="margin:4px 0;color:#444" id="modalTaxLine">Applicable Taxes: ₹0</p>
+              <p style="margin:4px 0;color:#444" id="modalShippingLine">Shipping Charges: ₹0</p>
               <p style="margin:6px 0 0;font-size:1.25rem;font-weight:700;color:var(--gold)">Grand Total: <span id="modalGrandTotal">₹0</span></p>
             </div>
           </div>
         </div>
 
-        <!-- Admin Action Controls -->
         <div class="modal-section-card" style="background:#fcfbf9;border:1px solid #e0d8c8;border-radius:8px;padding:16px">
           <h3 style="margin:0 0 12px;font-size:0.95rem;color:var(--ink)">⚙️ Admin Actions &amp; Updates</h3>
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
@@ -516,15 +787,12 @@
     </div>
   </div>
 
-  <!-- Firebase (compat SDKs — no build step required) -->
+  <!-- Firebase (compat SDKs) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
-  <!-- Crypto JS for Cloudinary Signature -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
-
-  <!-- App config (edit with your own project keys) -->
+  <!-- App config -->
   <script src="js/firebase-config.js"></script>
   <script src="js/cloudinary-config.js"></script>
 
